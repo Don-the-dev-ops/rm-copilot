@@ -186,7 +186,7 @@ time, in the same white, black and gold look.
   pill's midline and top sheen, in red, `#e2464c` to `#93141b`) with an 18px
   white exit icon (lucide `LogOut`, mirrored) and `aria-label`; a text label
   wrapped on narrow phones.
-- **Opening sequence (stops 1 and 2, `opening: true`), below 1280px.** Thandi's photo (`public/tour/thandi-portrait.jpg`, a square
+- **Opening sequence (stops 1 to 3, `opening: true`), below 1280px.** Thandi's photo (`public/tour/thandi-portrait.jpg`, a square
   crop of pexels-mizunokozuki-12903012, 600px) sits beside "Meet Thandi" in a circle
   frame (`PersonaPortrait`: 160px, 210px from `sm`; 4px white rim, grey
   hairline, soft shadow). Opening sequence, in the manner of onboarding
@@ -200,9 +200,15 @@ time, in the same white, black and gold look.
   button. One ease-out curve, about 1.1s each; done by
   about 7.1s. Blur only on the headline (`.rise` fades without it), since
   blurring large blocks drops frames on phones. Desktop keeps the quick
-  stagger. Stop 2 uses the same sequence with a longer read (`longRead`:
-  the sentence sits 2.5s, preview 6300, button 7000; no photo; its five rows settle in
-  150ms apart). Stops 3 and 4 keep the quick stagger everywhere.
+  stagger. Stop 2 uses the same sequence with a longer read (`OPENING_LONG_READ`:
+  the sentence sits 2.5s, preview 6300, button 7000; no photo; its three rows settle in
+  150ms apart). Stop 3 (`OPENING_BRIEF`): 1.5s read, then once the brief
+  unrolls its parts pop in one at a time, 600ms apart (`.pop`, offsets in
+  `BRIEF_POPS`, ms after the unroll starts): Why call with its paragraph 400,
+  the "What to talk about" label 1000, talking points 1300 / 1900 / 2500,
+  "Written by" 3100. Pop: 650ms, rise 10px from 94% scale, swell to 102%,
+  settle. The button waits until 9000. Stop 4 keeps the quick stagger
+  everywhere.
 - **Finish the tour** returns to `/start` for now. Point it at `/today` once
   Today exists.
 

@@ -1,4 +1,4 @@
-import type { ReactNode } from "react";
+import type { CSSProperties, ReactNode } from "react";
 import { formatLongDate, formatRand, formatTime } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import type { Client, KeyFigure, RelationshipManager, SignalRule, TodaySummary } from "@/mock/data";
@@ -105,22 +105,39 @@ export function TodayPreview({ calls, summary }: { calls: Client[]; summary: Tod
   );
 }
 
+/**
+ * When each part of the brief pops in, in ms after the preview starts to
+ * unroll (see `.pop` in globals.css; phones and tablets only). One part at a
+ * time, 600 ms apart, so the visitor can read along.
+ */
+export const BRIEF_POPS = { why: 400, label: 1000, firstPoint: 1300, step: 600 };
+
+/** `--pop-at` for one part of the brief. */
+const popAt = (ms: number) => ({ "--pop-at": `${ms}ms` }) as CSSProperties;
+
 /** Stop 3: the brief the AI wrote for the first call. */
 export function BriefPreview({ client }: { client: Client }) {
   const brief = client.brief!;
+  const lastPoint = BRIEF_POPS.firstPoint + BRIEF_POPS.step * (brief.talkAbout.length - 1);
   return (
     <PreviewFrame title={client.name} meta={<span className="font-medium text-risk">{client.signal!.label}</span>}>
       <div className="rounded-[16px] bg-white px-4 py-4 sm:px-5 sm:py-5">
-        <p className="text-[13px] font-medium text-[#6b6b72]">Why call</p>
-        <p className="mt-1 text-[15px] leading-relaxed text-[#0b0b0c]">{brief.whyCall}</p>
-        <p className="mt-4 text-[13px] font-medium text-[#6b6b72]">What to talk about</p>
+        <div className="pop" style={popAt(BRIEF_POPS.why)}>
+          <p className="text-[13px] font-medium text-[#6b6b72]">Why call</p>
+          <p className="mt-1 text-[15px] leading-relaxed text-[#0b0b0c]">{brief.whyCall}</p>
+        </div>
+        <p className="pop mt-4 text-[13px] font-medium text-[#6b6b72]" style={popAt(BRIEF_POPS.label)}>
+          What to talk about
+        </p>
         <ul className="mt-1 flex list-disc flex-col gap-1.5 pl-5 text-[15px] leading-relaxed text-[#0b0b0c] marker:text-[#6b6b72]">
-          {brief.talkAbout.map((point) => (
-            <li key={point}>{point}</li>
+          {brief.talkAbout.map((point, i) => (
+            <li key={point} className="pop" style={popAt(BRIEF_POPS.firstPoint + BRIEF_POPS.step * i)}>
+              {point}
+            </li>
           ))}
         </ul>
       </div>
-      <p className="mt-3 text-[13px] text-[#6b6b72]">
+      <p className="pop mt-3 text-[13px] text-[#6b6b72]" style={popAt(lastPoint + BRIEF_POPS.step)}>
         Written by <span className="font-mono">{brief.model}</span>, prompt {brief.promptVersion}, at{" "}
         {formatTime(brief.generatedAt)}.
       </p>
