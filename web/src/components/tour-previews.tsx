@@ -1,0 +1,139 @@
+import type { ReactNode } from "react";
+import { formatLongDate, formatRand, formatTime } from "@/lib/format";
+import { cn } from "@/lib/utils";
+import type { Client, KeyFigure, RelationshipManager, SignalRule, TodaySummary } from "@/mock/data";
+
+/**
+ * Small, static previews of the app's screens, one per tour stop. They are
+ * pictures of a screen built from the mock data, not the screens themselves:
+ * nothing inside is a link or a control.
+ */
+
+/** The white sheet a preview sits on: the choice card's shell from /start. */
+function PreviewFrame({ title, meta, children }: { title: string; meta?: ReactNode; children: ReactNode }) {
+  return (
+    <figure className="rounded-[32px] bg-white p-3 shadow-[0_0_0_1px_rgba(11,11,12,0.06),0_24px_48px_-28px_rgba(11,11,12,0.35)]">
+      <div className="rounded-[24px] bg-[#f6f6f7] px-5 py-5 sm:px-7 sm:py-6">
+        <figcaption className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
+          <span className="text-[17px] font-semibold tracking-[-0.01em] text-[#0b0b0c]">{title}</span>
+          {meta && <span className="text-[13px] text-[#6b6b72]">{meta}</span>}
+        </figcaption>
+        <div className="mt-4">{children}</div>
+      </div>
+    </figure>
+  );
+}
+
+function Rows({ children }: { children: ReactNode }) {
+  return <ul className="divide-y divide-[#e4e4e7] rounded-[16px] bg-white px-4 sm:px-5">{children}</ul>;
+}
+
+function keyFigure(figure: KeyFigure): string {
+  return figure.kind === "amount" ? formatRand(figure.value) : `${figure.value} ${figure.unit}`;
+}
+
+/** Stop 1: choose whose book to open. */
+export function RmPreview({ managers, featuredId }: { managers: RelationshipManager[]; featuredId: string }) {
+  return (
+    <PreviewFrame title="Choose a relationship manager" meta={`${managers.length} bankers`}>
+      <Rows>
+        {managers.map((rm) => {
+          const featured = rm.id === featuredId;
+          return (
+            <li
+              key={rm.id}
+              className={cn(
+                "flex items-center justify-between gap-4 py-4",
+                // The demo's banker: a metallic gold border, the gold of her name in the headline.
+                featured &&
+                  "-mx-2 my-2 rounded-[12px] border-[1.5px] border-transparent px-3 [background:linear-gradient(#fff,#fff)_padding-box,linear-gradient(172deg,#8c5a1c_0%,#bf8336_34%,#7e4e16_58%,#b47a30_80%,#8c5a1c_100%)_border-box]",
+              )}
+            >
+              <span className="flex min-w-0 flex-col">
+                <span className={cn("truncate text-[15px] text-[#0b0b0c]", featured && "font-semibold")}>{rm.name}</span>
+                <span className="text-[13px] text-[#6b6b72]">
+                  {rm.branch}
+                  {featured && " · the tour uses this book"}
+                </span>
+              </span>
+              <span className="num text-[15px] text-[#0b0b0c]">
+                {rm.clientCount} <span className="text-[#6b6b72]">clients</span>
+              </span>
+            </li>
+          );
+        })}
+      </Rows>
+    </PreviewFrame>
+  );
+}
+
+/** Stop 2: today's calls, risk first. */
+export function TodayPreview({ calls, summary }: { calls: Client[]; summary: TodaySummary }) {
+  return (
+    <PreviewFrame title="Today" meta={`${formatLongDate(summary.asOf)} · run finished ${formatTime(summary.runFinishedAt)}`}>
+      <Rows>
+        {calls.map((c, i) => {
+          const s = c.signal!;
+          return (
+            <li key={c.id} className="grid grid-cols-[1.5rem_minmax(0,1fr)_auto] items-baseline gap-x-3 py-3.5">
+              <span className="num text-[13px] text-[#6b6b72]">{i + 1}</span>
+              <span className="flex min-w-0 flex-col">
+                <span className="truncate text-[15px] font-medium text-[#0b0b0c]">{c.name}</span>
+                <span className={cn("text-[13px]", s.category === "risk" ? "font-medium text-risk" : "text-[#6b6b72]")}>
+                  {s.label}
+                </span>
+              </span>
+              <span className="num text-right text-[15px] text-[#0b0b0c]">{keyFigure(s.keyFigure)}</span>
+            </li>
+          );
+        })}
+      </Rows>
+      <p className="mt-3 text-[13px] text-[#6b6b72]">
+        {summary.quiet} other clients have no signal today.
+      </p>
+    </PreviewFrame>
+  );
+}
+
+/** Stop 3: the brief the AI wrote for the first call. */
+export function BriefPreview({ client }: { client: Client }) {
+  const brief = client.brief!;
+  return (
+    <PreviewFrame title={client.name} meta={<span className="font-medium text-risk">{client.signal!.label}</span>}>
+      <div className="rounded-[16px] bg-white px-4 py-4 sm:px-5 sm:py-5">
+        <p className="text-[13px] font-medium text-[#6b6b72]">Why call</p>
+        <p className="mt-1 text-[15px] leading-relaxed text-[#0b0b0c]">{brief.whyCall}</p>
+        <p className="mt-4 text-[13px] font-medium text-[#6b6b72]">What to talk about</p>
+        <ul className="mt-1 flex list-disc flex-col gap-1.5 pl-5 text-[15px] leading-relaxed text-[#0b0b0c] marker:text-[#6b6b72]">
+          {brief.talkAbout.map((point) => (
+            <li key={point}>{point}</li>
+          ))}
+        </ul>
+      </div>
+      <p className="mt-3 text-[13px] text-[#6b6b72]">
+        Written by <span className="font-mono">{brief.model}</span>, prompt {brief.promptVersion}, at{" "}
+        {formatTime(brief.generatedAt)}.
+      </p>
+    </PreviewFrame>
+  );
+}
+
+/** Stop 4: the rules that pick the clients, and how they scored. */
+export function RulesPreview({ rules }: { rules: SignalRule[] }) {
+  return (
+    <PreviewFrame title="How it's built" meta="scored against a sealed answer key">
+      <Rows>
+        {rules.map((r) => (
+          <li key={r.kind} className="grid grid-cols-[minmax(0,1fr)_auto] items-baseline gap-x-4 py-3.5">
+            <span className="flex min-w-0 flex-col">
+              <span className="text-[15px] font-medium text-[#0b0b0c]">{r.label}</span>
+              <span className="text-[13px] leading-snug text-[#6b6b72]">{r.rule}</span>
+            </span>
+            <span className="num text-right text-[15px] text-[#0b0b0c]">{r.result}</span>
+          </li>
+        ))}
+      </Rows>
+      <p className="mt-3 text-[13px] text-[#6b6b72]">Precision and recall per signal. Every brief is logged.</p>
+    </PreviewFrame>
+  );
+}

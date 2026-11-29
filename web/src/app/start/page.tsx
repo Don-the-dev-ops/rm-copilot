@@ -49,10 +49,11 @@ export default function StartPage() {
           </p>
         </div>
 
-        {/* Both cards wait for their screens (the tour and Today); add href when they exist. */}
+        {/* Explore waits for the Today screen; add its href when that exists. */}
         <div className="mt-2 grid w-full max-w-[46rem] gap-5 sm:grid-cols-2 xl:mt-0 xl:max-w-[56rem] xl:flex-1 xl:gap-6">
           <ChoiceCard
             primary
+            href="/tour"
             className="intro-in"
             style={delay(4000)}
             image="/onboarding/tour-banker.jpg"

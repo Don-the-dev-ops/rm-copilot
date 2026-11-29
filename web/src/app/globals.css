@@ -213,11 +213,76 @@
     opacity: 0;
   }
 }
-.intro-in {
-  animation: intro-in 900ms cubic-bezier(0.22, 1, 0.36, 1) var(--intro-delay, 0ms) both;
+.intro-in,
+.unroll-in {
+  animation: intro-in var(--intro-duration, 900ms) cubic-bezier(0.22, 1, 0.36, 1) var(--intro-delay, 0ms) both;
 }
+
+/*
+ * Tour, phones and tablets (below 80rem). One easing for everything, and blur
+ * on the headline only: blurring large blocks drops frames on phones.
+ *
+ * .rise        fade up without blur (paragraphs, previews, buttons)
+ * .chrome-in   the top bar and footer: fade up below 80rem, simply there from xl
+ * .portrait-in the persona photo: grows from 92% as it fades in
+ * .unroll-in   the preview opens like a scroll: the top strip shows, then it
+ *              opens downward while its rows settle in one after another.
+ *              The negative insets leave room for the card's shadow.
+ */
+@keyframes rise-in {
+  from {
+    opacity: 0;
+    transform: translateY(14px);
+  }
+}
+@keyframes portrait-in {
+  from {
+    opacity: 0;
+    transform: scale(0.92);
+  }
+}
+@keyframes unroll {
+  from {
+    clip-path: inset(-48px -48px calc(100% - 76px) -48px round 32px);
+  }
+  to {
+    clip-path: inset(-48px -48px -48px -48px round 32px);
+  }
+}
+@media (width < 80rem) {
+  .intro-in.rise,
+  .chrome-in {
+    animation: rise-in var(--intro-duration, 900ms) cubic-bezier(0.22, 1, 0.36, 1) var(--intro-delay, 0ms) both;
+  }
+  .portrait-in {
+    animation: portrait-in var(--intro-duration, 900ms) cubic-bezier(0.22, 1, 0.36, 1) var(--intro-delay, 0ms) both;
+  }
+  .unroll-in {
+    animation:
+      unroll var(--intro-duration, 900ms) cubic-bezier(0.22, 1, 0.36, 1) var(--intro-delay, 0ms) both,
+      intro-fade 450ms ease-out var(--intro-delay, 0ms) both;
+  }
+  .unroll-in li {
+    animation: rise-in 800ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  }
+  .unroll-in li:nth-child(1) {
+    animation-delay: calc(var(--intro-delay, 0ms) + 250ms);
+  }
+  .unroll-in li:nth-child(2) {
+    animation-delay: calc(var(--intro-delay, 0ms) + 400ms);
+  }
+  .unroll-in li:nth-child(n + 3) {
+    animation-delay: calc(var(--intro-delay, 0ms) + 550ms);
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
-  .intro-in {
+  .intro-in,
+  .intro-in.rise,
+  .chrome-in,
+  .portrait-in,
+  .unroll-in,
+  .unroll-in li {
     animation-name: intro-fade;
   }
 }
