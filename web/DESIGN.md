@@ -152,7 +152,9 @@ time, in the same white, black and gold look.
   RM picker), Less **digging**, / more *calling* (Today; "digging" in
   metallic red, `.text-red`, the gold's twin, its comma pulled back 0.08em
   over the italic padding), One client, one *brief* (Refilwe
-  Dlamini's brief), Rules decide, AI *writes* (the signal rules and scores).
+  Dlamini's brief), The logic behind / *RM Copilot* (the signal rules and
+  scores; `compactHeadline`: 34px on phones, clamp(48px, 3.9vw, 56px) from xl,
+  so "The logic behind" fits).
   Copy and numbers come from `src/mock/data.ts` getters, so they stay true
   when the data changes.
 - **Each stop**: "Stop n of 4" (13px), a two-line display headline with one
@@ -186,7 +188,7 @@ time, in the same white, black and gold look.
   pill's midline and top sheen, in red, `#e2464c` to `#93141b`) with an 18px
   white exit icon (lucide `LogOut`, mirrored) and `aria-label`; a text label
   wrapped on narrow phones.
-- **Opening sequence (stops 1 to 3, `opening: true`), below 1280px.** Thandi's photo (`public/tour/thandi-portrait.jpg`, a square
+- **Opening sequence (all four stops, `opening: OPENING` or a variant), below 1280px.** Thandi's photo (`public/tour/thandi-portrait.jpg`, a square
   crop of pexels-mizunokozuki-12903012, 600px) sits beside "Meet Thandi" in a circle
   frame (`PersonaPortrait`: 160px, 210px from `sm`; 4px white rim, grey
   hairline, soft shadow). Opening sequence, in the manner of onboarding
@@ -207,8 +209,8 @@ time, in the same white, black and gold look.
   `BRIEF_POPS`, ms after the unroll starts): Why call with its paragraph 400,
   the "What to talk about" label 1000, talking points 1300 / 1900 / 2500,
   "Written by" 3100. Pop: 650ms, rise 10px from 94% scale, swell to 102%,
-  settle. The button waits until 9000. Stop 4 keeps the quick stagger
-  everywhere.
+  settle. The button waits until 9000. Stop 4 uses the standard sequence
+  (1.5s read; its five rule rows settle in 150ms apart).
 - **Finish the tour** returns to `/start` for now. Point it at `/today` once
   Today exists.
 
