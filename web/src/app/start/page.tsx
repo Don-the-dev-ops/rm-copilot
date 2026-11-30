@@ -49,7 +49,6 @@ export default function StartPage() {
           </p>
         </div>
 
-        {/* Explore waits for the Today screen; add its href when that exists. */}
         <div className="mt-2 grid w-full max-w-[46rem] gap-5 sm:grid-cols-2 xl:mt-0 xl:max-w-[56rem] xl:flex-1 xl:gap-6">
           <ChoiceCard
             primary
@@ -67,6 +66,7 @@ export default function StartPage() {
             action="Start the tour"
           />
           <ChoiceCard
+            href="/dashboard"
             className="intro-in"
             style={delay(4150)}
             image="/onboarding/explore-coins.jpg"

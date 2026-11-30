@@ -206,9 +206,9 @@ function TourStop({ n, stop }: { n: number; stop: Stop }) {
       <div className={cn(stop.opening ? "unroll-in" : "intro-in rise", "[grid-area:preview] xl:self-start xl:[zoom:1.08] 2xl:[zoom:1.18] min-[1800px]:[zoom:1.3]", t.preview)}>{stop.preview}</div>
 
       <div className={cn("intro-in rise flex flex-wrap items-center gap-x-8 gap-y-4 [grid-area:actions] xl:self-start", t.actions)}>
-        {/* The last stop leads back to the start for now; point it at Today once that screen exists. */}
+        {/* The last stop opens the app, the same dashboard "Open the app" leads to. */}
         <Link
-          href={last ? "/start" : `/tour?stop=${n + 1}`}
+          href={last ? "/dashboard" : `/tour?stop=${n + 1}`}
           className={cn(buttonVariants({ variant: "gloss", size: "pill" }), "w-full max-w-[18rem] min-[1800px]:h-16 min-[1800px]:max-w-[21rem] min-[1800px]:text-[17px]")}
         >
           <span className="relative">{last ? "Finish the tour" : "Next stop"}</span>
