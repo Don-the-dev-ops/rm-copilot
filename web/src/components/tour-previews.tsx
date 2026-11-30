@@ -10,12 +10,27 @@ import type { Client, KeyFigure, RelationshipManager, SignalRule, TodaySummary }
  */
 
 /** The white sheet a preview sits on: the choice card's shell from /start. */
-function PreviewFrame({ title, meta, children }: { title: string; meta?: ReactNode; children: ReactNode }) {
+function PreviewFrame({
+  title,
+  subtitle,
+  meta,
+  children,
+}: {
+  title: string;
+  /** A line under the title. */
+  subtitle?: ReactNode;
+  /** A note to the right of the title. */
+  meta?: ReactNode;
+  children: ReactNode;
+}) {
   return (
     <figure className="rounded-[32px] bg-white p-3 shadow-[0_0_0_1px_rgba(11,11,12,0.06),0_24px_48px_-28px_rgba(11,11,12,0.35)]">
       <div className="rounded-[24px] bg-[#f6f6f7] px-5 py-5 sm:px-7 sm:py-6">
         <figcaption className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
-          <span className="text-[17px] font-semibold tracking-[-0.01em] text-[#0b0b0c]">{title}</span>
+          <span className="flex flex-col">
+            <span className="text-[17px] font-semibold tracking-[-0.01em] text-[#0b0b0c]">{title}</span>
+            {subtitle && <span className="mt-0.5 text-[13px] text-[#6b6b72]">{subtitle}</span>}
+          </span>
           {meta && <span className="text-[13px] text-[#6b6b72]">{meta}</span>}
         </figcaption>
         <div className="mt-4">{children}</div>
@@ -148,7 +163,7 @@ export function BriefPreview({ client }: { client: Client }) {
 /** Stop 4: the rules that pick the clients, and how they scored. */
 export function RulesPreview({ rules }: { rules: SignalRule[] }) {
   return (
-    <PreviewFrame title="How it's built" meta="scored against a sealed answer key">
+    <PreviewFrame title="How it's built" subtitle="Rules are designed to identify">
       <Rows>
         {rules.map((r) => (
           <li key={r.kind} className="grid grid-cols-[minmax(0,1fr)_auto] items-baseline gap-x-4 py-3.5">

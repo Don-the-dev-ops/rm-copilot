@@ -84,6 +84,8 @@ type Stop = {
    * headline gliding up and the preview unrolling. Left out: the quick stagger.
    */
   opening?: Timing;
+  /** A headline line too wide for the full size: set smaller on phones and from xl. */
+  compactHeadline?: boolean;
 };
 
 /** The stop number from `?stop=`, kept between 1 and STOP_COUNT. */
@@ -141,9 +143,12 @@ async function getStop(n: number): Promise<Stop> {
 
   const rules = await getSignalRules();
   return {
-    headline: ["Rules decide,", <>AI <span key="g" className="text-gold">writes</span></>],
-    body: "Rules pick the clients, scored against a sealed answer key. The model only writes the brief, and every brief is logged with its model and prompt version.",
+    // "The logic behind" is too wide for a phone and the desktop column at full size.
+    headline: ["The logic behind", <span key="g" className="text-gold">RM Copilot</span>],
+    body: "RM Copilot checks every client against five rules to see what each one needs. The AI then writes the brief, and every brief is saved in an audit log.",
     preview: <RulesPreview rules={rules} />,
+    opening: OPENING,
+    compactHeadline: true,
   };
 }
 
@@ -172,7 +177,16 @@ function TourStop({ n, stop }: { n: number; stop: Stop }) {
           className="flex items-center justify-between gap-4"
         >
           <div className={cn("intro-in", t.head)}>
-            <TourHeading className="font-display text-[40px] leading-[0.98] font-extrabold tracking-[-0.02em] italic [font-stretch:112%] text-[#0b0b0c] sm:text-[60px] xl:text-[clamp(60px,4.8vw,88px)]">
+            <TourHeading
+              className={cn(
+                "font-display font-extrabold tracking-[-0.02em] italic [font-stretch:112%] text-[#0b0b0c] sm:text-[60px]",
+                stop.compactHeadline
+                  ? "text-[34px] xl:text-[clamp(48px,3.9vw,56px)]"
+                  : "text-[40px] xl:text-[clamp(60px,4.8vw,88px)]",
+                // After the sizes: cn() drops a line height that comes before a font size.
+                "leading-[0.98]",
+              )}
+            >
               {stop.headline.map((line, i) => (
                 <span key={i} className="block whitespace-nowrap">
                   {line}
