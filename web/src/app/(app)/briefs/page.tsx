@@ -81,7 +81,7 @@ async function BriefsContent({ searchParams }: { searchParams: Promise<{ filter?
   }
 
   return (
-    <div className="flex min-h-0 flex-1 flex-col gap-3 sm:gap-4">
+    <div className="flex min-h-0 flex-1 flex-col gap-5 sm:gap-4">
       <div className="intro-in rise px-1" style={delay(0)}>
         <h1 className="text-[34px] leading-tight font-semibold tracking-[-0.03em] text-[#0b0b0c] sm:text-[38px]">Historical briefs</h1>
         <p className="mt-0.5 text-[15px] text-[#6b6b72]">
@@ -89,7 +89,7 @@ async function BriefsContent({ searchParams }: { searchParams: Promise<{ filter?
         </p>
       </div>
 
-      <nav aria-label="Filter briefs" className="intro-in rise -mx-1 flex gap-2 overflow-x-auto px-2 pb-1 md:pb-0" style={delay(60)}>
+      <nav aria-label="Filter briefs" className="intro-in rise -mx-1 flex gap-2 overflow-x-auto px-2 pb-3 sm:pb-1 md:pb-0" style={delay(60)}>
         {FILTERS.map((f) => {
           const count = all.filter((e) => matches(e, f.id)).length;
           const active = f.id === filter;
@@ -111,7 +111,7 @@ async function BriefsContent({ searchParams }: { searchParams: Promise<{ filter?
       </nav>
 
       <section
-        className={cn("intro-in rise flex min-h-[20rem] flex-1 flex-col overflow-hidden rounded-[24px] border border-[#0b0b0c]", GLOSS_CARD)}
+        className={cn("intro-in rise flex min-h-[20rem] flex-1 flex-col overflow-hidden rounded-[24px] border border-[#0b0b0c] max-sm:h-[68dvh] max-sm:flex-none", GLOSS_CARD)}
         style={delay(120)}
       >
         {rows.length === 0 ? (

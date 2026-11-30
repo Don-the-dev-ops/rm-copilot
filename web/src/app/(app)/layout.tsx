@@ -30,10 +30,10 @@ async function Shell({ children }: { children: ReactNode }) {
 
       <div className="flex min-h-0 min-w-0 flex-1 flex-col gap-3 sm:gap-4">
         <header className="flex items-center gap-3 rounded-[24px] bg-white px-3 py-3 sm:px-5">
-          <div className="lg:hidden">
+          {/* On phones the bar holds only the hamburger and the avatar: no logo or name. */}
+          <div className="max-sm:mr-auto lg:hidden">
             <AppMenuButton callsToday={callsToday} />
           </div>
-          <AppBrand className="mr-auto sm:hidden" />
 
           {/* Search sends you to the client list (a scaffold until Clients is built). */}
           <form action="/clients" role="search" className="mr-auto hidden w-full max-w-[22rem] sm:block">

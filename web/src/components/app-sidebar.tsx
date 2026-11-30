@@ -12,8 +12,8 @@ type NavItem = { href: string; label: string; icon: LucideIcon; badge?: number }
 export function AppBrand({ className }: { className?: string }) {
   return (
     <Link href="/dashboard" className={cn("flex items-center gap-2.5 rounded-md outline-none focus-visible:ring-3 focus-visible:ring-[#0b0b0c]/30", className)}>
-      {/* The gold arrow mark; the name beside it is the link text, so the image is decorative. */}
-      <Image src="/rm-copilot-mark.jpg" alt="" width={36} height={36} className="size-9 object-contain" />
+      {/* The gold arrow mark, turned to point up; the name beside it is the link text, so the image is decorative. */}
+      <Image src="/rm-copilot-mark.jpg" alt="" width={36} height={36} className="size-9 -rotate-90 object-contain" />
       <span className="text-[19px] font-semibold tracking-[-0.02em] text-[#0b0b0c]">RM Copilot</span>
     </Link>
   );

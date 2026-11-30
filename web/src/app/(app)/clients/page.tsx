@@ -104,7 +104,7 @@ async function ClientsContent({ searchParams }: { searchParams: Promise<{ filter
   const rows = searched.filter((r) => matches(r, filter));
 
   return (
-    <div className="flex min-h-0 flex-1 flex-col gap-3 sm:gap-4">
+    <div className="flex min-h-0 flex-1 flex-col gap-5 sm:gap-4">
       <div className="intro-in rise px-1" style={delay(0)}>
         <h1 className="text-[34px] leading-tight font-semibold tracking-[-0.03em] text-[#0b0b0c] sm:text-[38px]">Clients</h1>
         <p className="mt-0.5 text-[15px] text-[#6b6b72]">
@@ -112,8 +112,8 @@ async function ClientsContent({ searchParams }: { searchParams: Promise<{ filter
         </p>
       </div>
 
-      <div className="intro-in rise flex flex-col gap-3 px-1 md:flex-row md:items-center md:justify-between" style={delay(60)}>
-        <nav aria-label="Filter clients" className="-mx-1 flex gap-2 overflow-x-auto px-1 pb-1 md:pb-0">
+      <div className="intro-in rise flex flex-col gap-4 px-1 sm:gap-3 md:flex-row md:items-center md:justify-between" style={delay(60)}>
+        <nav aria-label="Filter clients" className="-mx-1 flex gap-2 overflow-x-auto px-1 pb-3 sm:pb-1 md:pb-0">
           {FILTERS.map((f) => {
             const count = searched.filter((r) => matches(r, f.id)).length;
             const active = f.id === filter;
@@ -151,7 +151,7 @@ async function ClientsContent({ searchParams }: { searchParams: Promise<{ filter
       </div>
 
       <section
-        className={cn("intro-in rise flex min-h-[20rem] flex-1 flex-col overflow-hidden rounded-[24px] border border-[#0b0b0c]", GLOSS_CARD)}
+        className={cn("intro-in rise flex min-h-[20rem] flex-1 flex-col overflow-hidden rounded-[24px] border border-[#0b0b0c] max-sm:h-[68dvh] max-sm:flex-none", GLOSS_CARD)}
         style={delay(120)}
       >
         {rows.length === 0 ? (
