@@ -143,6 +143,60 @@ The screen after welcome. White, centred, and revealed in sequence.
 The gloss pill lives in `button.tsx` as `variant="gloss"` with `size="pill"`;
 links use `buttonVariants(...)` on a `<Link>` so they stay links.
 
+## Guided tour (`/tour`)
+
+Opened by the Guided tour card on `/start`. Four stops on one route, one at a
+time, in the same white, black and gold look.
+
+- **Stops** (`?stop=1` to `4`; anything else shows stop 1): Meet *Thandi* (the
+  RM picker), Her morning, *ranked* (Today), One client, one *brief* (Refilwe
+  Dlamini's brief), Rules decide, AI *writes* (the signal rules and scores).
+  Copy and numbers come from `src/mock/data.ts` getters, so they stay true
+  when the data changes.
+- **Each stop**: "Stop n of 4" (13px), a two-line display headline with one
+  gold word, a Plex Sans sentence (18 to 19px, ink soft, max 44ch), a preview,
+  then the gloss pill (Next stop; Finish the tour on the last) and a quiet
+  Previous stop link.
+- **Previews** (`tour-previews.tsx`): pictures of a screen, not the screen.
+  The choice card's shell (white, 32px radius, 12px inset), an inner
+  `#f6f6f7` panel with 24px radius, white rows with hairlines. Amounts
+  tabular and right-aligned. Risk red (`text-risk`) only on Possible fraud.
+  Nothing inside is a link. On stop 1 the demo's banker (Thandi) has a
+  1.5px metallic gold border, the gradient of `.text-gold`, set as a
+  border-box background: the one place gold appears twice on a screen,
+  because it ties her row to the gold "Thandi" in the headline.
+- **Navigation** is plain links (`/tour?stop=n`), so the browser's Back works,
+  each stop can be linked to, and it works without script. The stop is keyed,
+  so its `.intro-in` fade-up replays (delays 0, 80, 200, 320, 440 ms).
+  `TourHeading` moves focus to the new headline on every stop after the first.
+- **Layout.** Below 1280px: one column (text, preview, actions). From `xl`:
+  text and actions left (max 32rem), preview right. Top bar: Leave the tour
+  (to `/start`) left, four progress bars right. Synthetic-data notice at the
+  foot.
+- **Below 1280px (phones, tablets):** the stop number sits in the top bar
+  beside the progress bars, and the content starts at the top rather than
+  centred. Leave the tour is a 36px red gloss tile (11px radius; the gloss
+  pill's midline and top sheen, in red, `#e2464c` to `#93141b`) with an 18px
+  white exit icon (lucide `LogOut`, mirrored) and `aria-label`; a text label
+  wrapped on narrow phones.
+- **Stop 1 opening, below 1280px.** Thandi's photo (`public/tour/thandi-portrait.jpg`, a square
+  crop of pexels-mizunokozuki-12903012, 600px) sits beside "Meet Thandi" in a circle
+  frame (`PersonaPortrait`: 160px, 210px from `sm`; 4px white rim, grey
+  hairline, soft shadow). Opening sequence, in the manner of onboarding
+  (ms): 300 headline fades in at the centre of the screen, 450 photo grows
+  in from 92% (`.portrait-in`); 1700 both glide up to their place
+  (`GlideFromCentre`, 1100, the onboarding glide's easing); 3800 sentence,
+  top bar and footer (1s after the glide lands at 2800); 5300 (1.5s after
+  the sentence, never together)
+  preview unrolls like a scroll (`.unroll-in`: top
+  strip, then it opens downward, its rows settling in 150ms apart); 6000
+  button. One ease-out curve, about 1.1s each; done by
+  about 7.1s. Blur only on the headline (`.rise` fades without it), since
+  blurring large blocks drops frames on phones. Desktop keeps the quick
+  stagger. Stops 2 to 4 keep the quick stagger everywhere.
+- **Finish the tour** returns to `/start` for now. Point it at `/today` once
+  Today exists.
+
 ## Media
 
 - Source: `That looks nice.mp4` (3200×2400, 4.5s). Only the right half (the
@@ -168,6 +222,6 @@ links use `buttonVariants(...)` on a `<Link>` so they stay links.
 - **Third-party marks in the video.** The card shows an orange chevron logo
   (not Iris Bank's) and a Visa mark. Check the video's licence before
   publishing.
-- **Choice cards lead nowhere yet.** Guided tour and Explore on your own are
-  shown but inactive (`aria-disabled`, no `href`) until the tour and Today
-  screens exist. Pass `href` to `ChoiceCard` then.
+- **Explore on your own leads nowhere yet.** It is shown but inactive
+  (`aria-disabled`, no `href`) until Today exists. Pass `href` to `ChoiceCard`
+  then. Guided tour links to `/tour`.
