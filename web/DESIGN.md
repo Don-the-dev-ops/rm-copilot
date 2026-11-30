@@ -149,7 +149,9 @@ Opened by the Guided tour card on `/start`. Four stops on one route, one at a
 time, in the same white, black and gold look.
 
 - **Stops** (`?stop=1` to `4`; anything else shows stop 1): Meet *Thandi* (the
-  RM picker), Her morning, *ranked* (Today), One client, one *brief* (Refilwe
+  RM picker), Less **digging**, / more *calling* (Today; "digging" in
+  metallic red, `.text-red`, the gold's twin, its comma pulled back 0.08em
+  over the italic padding), One client, one *brief* (Refilwe
   Dlamini's brief), Rules decide, AI *writes* (the signal rules and scores).
   Copy and numbers come from `src/mock/data.ts` getters, so they stay true
   when the data changes.
@@ -161,7 +163,12 @@ time, in the same white, black and gold look.
   The choice card's shell (white, 32px radius, 12px inset), an inner
   `#f6f6f7` panel with 24px radius, white rows with hairlines. Amounts
   tabular and right-aligned. Risk red (`text-risk`) only on Possible fraud.
-  Nothing inside is a link. On stop 1 the demo's banker (Thandi) has a
+  Nothing inside is a link. Stop 2's Today preview is simplified for the
+  tour: three of the five calls (possible fraud, forex growth, salary
+  increase; `TOUR_TODAY_SIGNALS`), amounts cut to thousands (R145k, R84k), a
+  wider gap before the figure, and the footer "3 of 154 clients"
+  (154 is the book size). The real Today screen keeps full
+  figures. On stop 1 the demo's banker (Thandi) has a
   1.5px metallic gold border, the gradient of `.text-gold`, set as a
   border-box background: the one place gold appears twice on a screen,
   because it ties her row to the gold "Thandi" in the headline.
@@ -179,7 +186,7 @@ time, in the same white, black and gold look.
   pill's midline and top sheen, in red, `#e2464c` to `#93141b`) with an 18px
   white exit icon (lucide `LogOut`, mirrored) and `aria-label`; a text label
   wrapped on narrow phones.
-- **Stop 1 opening, below 1280px.** Thandi's photo (`public/tour/thandi-portrait.jpg`, a square
+- **Opening sequence (stops 1 and 2, `opening: true`), below 1280px.** Thandi's photo (`public/tour/thandi-portrait.jpg`, a square
   crop of pexels-mizunokozuki-12903012, 600px) sits beside "Meet Thandi" in a circle
   frame (`PersonaPortrait`: 160px, 210px from `sm`; 4px white rim, grey
   hairline, soft shadow). Opening sequence, in the manner of onboarding
@@ -193,7 +200,9 @@ time, in the same white, black and gold look.
   button. One ease-out curve, about 1.1s each; done by
   about 7.1s. Blur only on the headline (`.rise` fades without it), since
   blurring large blocks drops frames on phones. Desktop keeps the quick
-  stagger. Stops 2 to 4 keep the quick stagger everywhere.
+  stagger. Stop 2 uses the same sequence with a longer read (`longRead`:
+  the sentence sits 2.5s, preview 6300, button 7000; no photo; its five rows settle in
+  150ms apart). Stops 3 and 4 keep the quick stagger everywhere.
 - **Finish the tour** returns to `/start` for now. Point it at `/today` once
   Today exists.
 

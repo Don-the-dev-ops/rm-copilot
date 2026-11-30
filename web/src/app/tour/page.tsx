@@ -7,7 +7,6 @@ import { PersonaPortrait } from "@/components/persona-portrait";
 import { TourHeading } from "@/components/tour-heading";
 import { BriefPreview, RmPreview, RulesPreview, TodayPreview } from "@/components/tour-previews";
 import { buttonVariants } from "@/components/ui/button";
-import { countWord } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import {
   getClient,
@@ -16,25 +15,31 @@ import {
   getSignalRules,
   getTodayCalls,
   getTodaySummary,
+  type SignalKind,
 } from "@/mock/data";
 
 export const metadata: Metadata = { title: { absolute: "Guided tour | Iris Bank" } };
 
 const STOP_COUNT = 4;
 
+/** The calls the tour's Today preview shows, by signal: Refilwe, Johan and Lerato. */
+const TOUR_TODAY_SIGNALS: SignalKind[] = ["possible_fraud", "forex_growth", "salary_increase"];
+
 /**
  * When each part of a stop fades up (see `.intro-in` in globals.css). The
  * values are CSS variables set by class, so they can differ by screen width.
  *
- * QUICK: every stop on desktop, and stops 2 to 4 everywhere. A short stagger.
- * OPENING: stop 1 below 1280px, the first thing a visitor sees on a phone,
- * in the manner of the onboarding screen (times in ms):
- *   300   headline fades in at the centre of the screen; photo at 450
+ * QUICK: every stop on desktop, and stops without `opening` everywhere. A
+ * short stagger.
+ * OPENING: stops marked `opening` (1 and 2) below 1280px, in the manner of
+ * the onboarding screen (times in ms):
+ *   300   headline fades in at the centre of the screen; photo (if any) at 450
  *   1700  both glide up to their place (GLIDE, 1100)
  *   3800  sentence, top bar and footer: 1 s after the glide lands (2800)
  *   5300  preview unrolls, 1.5 s after the sentence; its rows settle in after it
  *   6000  the button, as the preview finishes
- * One easing throughout, about 1.1 s each. Done by about 7.1 s.
+ * One easing throughout, about 1.1 s each. Done by about 7.1 s. Stops with
+ * `longRead` (stop 2) let the sentence sit 2.5 s: preview 6300, button 7000.
  */
 const QUICK = {
   head: "[--intro-delay:80ms]",
@@ -51,15 +56,25 @@ const OPENING = {
   actions: "[--intro-delay:440ms] max-xl:[--intro-delay:6000ms] max-xl:[--intro-duration:1100ms]",
   chrome: "chrome-in max-xl:[--intro-delay:3800ms] max-xl:[--intro-duration:1100ms]",
 };
+/** OPENING with a longer read: the sentence sits 2.5 s (not 1.5 s) before the preview unrolls. */
+const OPENING_LONG_READ = {
+  ...OPENING,
+  preview: "[--intro-delay:320ms] max-xl:[--intro-delay:6300ms] max-xl:[--intro-duration:1200ms]",
+  actions: "[--intro-delay:440ms] max-xl:[--intro-delay:7000ms] max-xl:[--intro-duration:1100ms]",
+};
 const GLIDE = { delay: 1700, duration: 1100 };
 
 type Stop = {
-  /** Two short lines in the display face. Gold goes on one word only. */
-  headline: [ReactNode, ReactNode];
+  /** Short lines in the display face, one per entry. Gold goes on one word only. */
+  headline: ReactNode[];
   body: string;
   preview: ReactNode;
   /** A photo beside the headline, below 1280px. */
   portrait?: ReactNode;
+  /** Below 1280px: the slow OPENING sequence, with the headline gliding up and the preview unrolling. */
+  opening?: boolean;
+  /** With `opening`: let the sentence sit 2.5 s before the preview (OPENING_LONG_READ). */
+  longRead?: boolean;
 };
 
 /** The stop number from `?stop=`, kept between 1 and STOP_COUNT. */
@@ -79,15 +94,28 @@ async function getStop(n: number): Promise<Stop> {
       body: `${first} serves ${rm.clientCount} clients by helping them manage their finances better, find the products that benefit them most, and stay protected with alerts when fraud appears.`,
       preview: <RmPreview managers={rms} featuredId={rm.id} />,
       portrait: <PersonaPortrait src="/tour/thandi-portrait.jpg" className="w-[160px] shrink-0 sm:w-[210px]" />,
+      opening: true,
     };
   }
 
   if (n === 2) {
     const [calls, summary] = await Promise.all([getTodayCalls(rm.id), getTodaySummary(rm.id)]);
     return {
-      headline: ["Her morning,", <span key="g" className="text-gold">ranked</span>],
-      body: `Overnight, the rules read all ${summary.bookSize} clients. ${countWord(calls.length)} need a call today, risk first, each with the reason and one key number.`,
-      preview: <TodayPreview calls={calls} summary={summary} />,
+      headline: [
+        // The comma is pulled back over the metallic word's italic padding.
+        <>Less <span className="text-red">digging</span><span className="-ml-[0.08em]">,</span></>,
+        <>more <span className="text-gold">calling</span></>,
+      ],
+      body: `Before each call, ${first} reviews client statements by hand, and fraud only reaches her once another team flags it. That leaves little time to call. RM Copilot reviews every client overnight and uses rules to sort who needs a call today.`,
+      // The tour shows three of the five calls: one risk and two opportunities.
+      preview: (
+        <TodayPreview
+          calls={calls.filter((c) => TOUR_TODAY_SIGNALS.includes(c.signal!.kind))}
+          summary={summary}
+        />
+      ),
+      opening: true,
+      longRead: true,
     };
   }
 
@@ -112,7 +140,7 @@ async function getStop(n: number): Promise<Stop> {
 
 function TourStop({ n, stop }: { n: number; stop: Stop }) {
   const last = n === STOP_COUNT;
-  const t = n === 1 ? OPENING : QUICK;
+  const t = stop.opening ? (stop.longRead ? OPENING_LONG_READ : OPENING) : QUICK;
 
   return (
     // Keyed by stop so each one mounts fresh and its reveal plays again.
@@ -128,7 +156,7 @@ function TourStop({ n, stop }: { n: number; stop: Stop }) {
         {/* On the opening stop (below 1280px) the headline and photo start at the
             centre of the screen and glide up; the children do the fading. */}
         <GlideFromCentre
-          enabled={n === 1}
+          enabled={!!stop.opening}
           media="(width < 80rem)"
           delay={GLIDE.delay}
           duration={GLIDE.duration}
@@ -136,8 +164,11 @@ function TourStop({ n, stop }: { n: number; stop: Stop }) {
         >
           <div className={cn("intro-in", t.head)}>
             <TourHeading className="font-display text-[40px] leading-[0.98] font-extrabold tracking-[-0.02em] italic [font-stretch:112%] text-[#0b0b0c] sm:text-[60px] xl:text-[clamp(60px,4.8vw,88px)]">
-              <span className="block whitespace-nowrap">{stop.headline[0]}</span>
-              <span className="block whitespace-nowrap">{stop.headline[1]}</span>
+              {stop.headline.map((line, i) => (
+                <span key={i} className="block whitespace-nowrap">
+                  {line}
+                </span>
+              ))}
             </TourHeading>
           </div>
           {stop.portrait && <div className={cn("xl:hidden", t.portrait)}>{stop.portrait}</div>}
@@ -147,8 +178,8 @@ function TourStop({ n, stop }: { n: number; stop: Stop }) {
         </p>
       </div>
 
-      {/* Stop 1 unrolls like a scroll below 1280px; the others fade up. */}
-      <div className={cn(n === 1 ? "unroll-in" : "intro-in rise", "[grid-area:preview]", t.preview)}>{stop.preview}</div>
+      {/* Opening stops unroll like a scroll below 1280px; the others fade up. */}
+      <div className={cn(stop.opening ? "unroll-in" : "intro-in rise", "[grid-area:preview]", t.preview)}>{stop.preview}</div>
 
       <div className={cn("intro-in rise flex flex-wrap items-center gap-x-8 gap-y-4 [grid-area:actions] xl:self-start", t.actions)}>
         {/* The last stop leads back to the start for now; point it at Today once that screen exists. */}
@@ -193,8 +224,8 @@ function Progress({ n }: { n: number }) {
 async function Tour({ searchParams }: { searchParams: PageProps<"/tour">["searchParams"] }) {
   const n = parseStop((await searchParams).stop);
   const stop = await getStop(n);
-  // The top bar and footer come in last on the opening stop below 1280px.
-  const chrome = n === 1 ? OPENING.chrome : "";
+  // On opening stops below 1280px, the top bar and footer come in with the sentence.
+  const chrome = stop.opening ? OPENING.chrome : "";
 
   return (
     <>

@@ -67,15 +67,25 @@ export function RmPreview({ managers, featuredId }: { managers: RelationshipMana
   );
 }
 
-/** Stop 2: today's calls, risk first. */
+/** A rand amount in thousands, cut not rounded, for the tour: 145765 -> "R145k". */
+function shortRand(value: number): string {
+  return `R${Math.floor(value / 1000)}k`;
+}
+
+/**
+ * Stop 2: today's calls, risk first. The tour shows a few of them (`calls`)
+ * with short figures so each row breathes. The footer, in the user's words,
+ * counts them against the whole book ("3 of 154 clients").
+ */
 export function TodayPreview({ calls, summary }: { calls: Client[]; summary: TodaySummary }) {
   return (
     <PreviewFrame title="Today" meta={`${formatLongDate(summary.asOf)} · run finished ${formatTime(summary.runFinishedAt)}`}>
       <Rows>
         {calls.map((c, i) => {
           const s = c.signal!;
+          const figure = s.keyFigure.kind === "amount" ? shortRand(s.keyFigure.value) : keyFigure(s.keyFigure);
           return (
-            <li key={c.id} className="grid grid-cols-[1.5rem_minmax(0,1fr)_auto] items-baseline gap-x-3 py-3.5">
+            <li key={c.id} className="grid grid-cols-[1.5rem_minmax(0,1fr)_auto] items-baseline gap-x-3 py-4 sm:gap-x-4">
               <span className="num text-[13px] text-[#6b6b72]">{i + 1}</span>
               <span className="flex min-w-0 flex-col">
                 <span className="truncate text-[15px] font-medium text-[#0b0b0c]">{c.name}</span>
@@ -83,13 +93,13 @@ export function TodayPreview({ calls, summary }: { calls: Client[]; summary: Tod
                   {s.label}
                 </span>
               </span>
-              <span className="num text-right text-[15px] text-[#0b0b0c]">{keyFigure(s.keyFigure)}</span>
+              <span className="num pl-6 text-right text-[15px] text-[#0b0b0c]">{figure}</span>
             </li>
           );
         })}
       </Rows>
       <p className="mt-3 text-[13px] text-[#6b6b72]">
-        {summary.quiet} other clients have no signal today.
+        {calls.length} of {summary.bookSize} clients
       </p>
     </PreviewFrame>
   );
