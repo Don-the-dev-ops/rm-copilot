@@ -1,7 +1,7 @@
 import { LogOut } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
-import { Suspense, type ReactNode } from "react";
+import { Fragment, Suspense, type ReactNode } from "react";
 import { GlideFromCentre } from "@/components/glide-from-centre";
 import { PersonaPortrait } from "@/components/persona-portrait";
 import { TourHeading } from "@/components/tour-heading";
@@ -29,10 +29,9 @@ const TOUR_TODAY_SIGNALS: SignalKind[] = ["possible_fraud", "forex_growth", "sal
  * When each part of a stop fades up (see `.intro-in` in globals.css). The
  * values are CSS variables set by class, so they can differ by screen width.
  *
- * QUICK: every stop on desktop, and stops without `opening` everywhere. A
- * short stagger.
- * OPENING: stops marked `opening` (1 to 3) below 1280px, in the manner of
- * the onboarding screen (times in ms):
+ * QUICK: stops without `opening`. A short stagger.
+ * OPENING: stops marked `opening` (all four), at every width, in the manner
+ * of the onboarding screen (times in ms):
  *   300   headline fades in at the centre of the screen; photo (if any) at 450
  *   1700  both glide up to their place (GLIDE, 1100)
  *   3800  sentence, top bar and footer: 1 s after the glide lands (2800)
@@ -51,23 +50,23 @@ const QUICK = {
   actions: "[--intro-delay:440ms]",
 };
 const OPENING = {
-  head: "[--intro-delay:80ms] max-xl:[--intro-delay:300ms] max-xl:[--intro-duration:1000ms]",
+  head: "[--intro-delay:300ms] [--intro-duration:1000ms]",
   portrait: "portrait-in [--intro-delay:450ms] [--intro-duration:1100ms]",
-  body: "[--intro-delay:200ms] max-xl:[--intro-delay:3800ms] max-xl:[--intro-duration:1100ms]",
-  preview: "[--intro-delay:320ms] max-xl:[--intro-delay:5300ms] max-xl:[--intro-duration:1200ms]",
-  actions: "[--intro-delay:440ms] max-xl:[--intro-delay:6000ms] max-xl:[--intro-duration:1100ms]",
-  chrome: "chrome-in max-xl:[--intro-delay:3800ms] max-xl:[--intro-duration:1100ms]",
+  body: "[--intro-delay:3800ms] [--intro-duration:1100ms]",
+  preview: "[--intro-delay:5300ms] [--intro-duration:1200ms]",
+  actions: "[--intro-delay:6000ms] [--intro-duration:1100ms]",
+  chrome: "chrome-in [--intro-delay:3800ms] [--intro-duration:1100ms]",
 };
 /** OPENING with a longer read: the sentence sits 2.5 s (not 1.5 s) before the preview unrolls. */
 const OPENING_LONG_READ = {
   ...OPENING,
-  preview: "[--intro-delay:320ms] max-xl:[--intro-delay:6300ms] max-xl:[--intro-duration:1200ms]",
-  actions: "[--intro-delay:440ms] max-xl:[--intro-delay:7000ms] max-xl:[--intro-duration:1100ms]",
+  preview: "[--intro-delay:6300ms] [--intro-duration:1200ms]",
+  actions: "[--intro-delay:7000ms] [--intro-duration:1100ms]",
 };
 /** OPENING for the brief: its parts pop in for about 3.7 s, so the button comes after them. */
 const OPENING_BRIEF = {
   ...OPENING,
-  actions: "[--intro-delay:440ms] max-xl:[--intro-delay:9000ms] max-xl:[--intro-duration:1100ms]",
+  actions: "[--intro-delay:9000ms] [--intro-duration:1100ms]",
 };
 type Timing = typeof OPENING;
 const GLIDE = { delay: 1700, duration: 1100 };
@@ -77,14 +76,14 @@ type Stop = {
   headline: ReactNode[];
   body: string;
   preview: ReactNode;
-  /** A photo beside the headline, below 1280px. */
+  /** A photo beside the headline. */
   portrait?: ReactNode;
   /**
-   * Below 1280px: a slow opening sequence (OPENING or a variant), with the
-   * headline gliding up and the preview unrolling. Left out: the quick stagger.
+   * A slow opening sequence (OPENING or a variant), with the headline gliding
+   * up from the centre and the preview unrolling. Left out: the quick stagger.
    */
   opening?: Timing;
-  /** A headline line too wide for the full size: set smaller on phones and from xl. */
+  /** A headline line too wide for the full size: set smaller on phones. */
   compactHeadline?: boolean;
 };
 
@@ -104,7 +103,7 @@ async function getStop(n: number): Promise<Stop> {
       headline: ["Meet", <span key="g" className="text-gold">{first}</span>],
       body: `${first} serves ${rm.clientCount} clients by helping them manage their finances better, find the products that benefit them most, and stay protected with alerts when fraud appears.`,
       preview: <RmPreview managers={rms} featuredId={rm.id} />,
-      portrait: <PersonaPortrait src="/tour/thandi-portrait.jpg" className="w-[160px] shrink-0 sm:w-[210px]" />,
+      portrait: <PersonaPortrait src="/tour/thandi-portrait.jpg" className="w-[160px] shrink-0 sm:w-[210px] xl:w-[clamp(112px,8vw,160px)]" />,
       opening: OPENING,
     };
   }
@@ -160,62 +159,64 @@ function TourStop({ n, stop }: { n: number; stop: Stop }) {
     // Keyed by stop so each one mounts fresh and its reveal plays again.
     <div
       key={n}
-      className="grid w-full gap-8 [grid-template-areas:'text'_'preview'_'actions'] xl:grid-cols-[minmax(0,32rem)_minmax(0,1fr)] xl:items-center xl:gap-x-16 xl:gap-y-10 xl:[grid-template-areas:'text_preview'_'actions_preview']"
+      // From xl: the headline on one line across the top; below it the sentence
+      // and actions on the left, the preview on the right, their tops aligned.
+      // The text column dissolves (`contents`) so its two parts can be placed.
+      className="grid w-full gap-8 [grid-template-areas:'text'_'preview'_'actions'] xl:grid-cols-[minmax(0,clamp(26rem,30vw,38rem))_minmax(0,1fr)] xl:grid-rows-[auto_auto_1fr] xl:gap-x-[6vw] xl:gap-y-[clamp(2.5rem,3vw,3.5rem)] xl:[grid-template-areas:'head_head'_'text_preview'_'actions_preview']"
     >
-      <div className="flex flex-col gap-5 [grid-area:text] xl:gap-7 xl:self-end">
-        {/* Below 1280px the stop number sits in the top bar instead. */}
-        <p className="intro-in num hidden text-[13px] text-[#4a4a50] [--intro-delay:0ms] xl:block">
-          Stop {n} of {STOP_COUNT}
-        </p>
-        {/* On the opening stop (below 1280px) the headline and photo start at the
-            centre of the screen and glide up; the children do the fading. */}
+      <div className="flex flex-col gap-5 [grid-area:text] xl:contents">
+        {/* On opening stops the headline and photo start at the centre of the
+            screen and glide to their place; the children do the fading. */}
         <GlideFromCentre
           enabled={!!stop.opening}
-          media="(width < 80rem)"
           delay={GLIDE.delay}
           duration={GLIDE.duration}
-          className="flex items-center justify-between gap-4"
+          className="flex items-center justify-between gap-4 xl:mb-2 xl:justify-start xl:gap-8 xl:justify-self-start xl:[grid-area:head]"
         >
           <div className={cn("intro-in", t.head)}>
             <TourHeading
               className={cn(
                 "font-display font-extrabold tracking-[-0.02em] italic [font-stretch:112%] text-[#0b0b0c] sm:text-[60px]",
-                stop.compactHeadline
-                  ? "text-[34px] xl:text-[clamp(48px,3.9vw,56px)]"
-                  : "text-[40px] xl:text-[clamp(60px,4.8vw,88px)]",
+                // From xl every stop is one line at the same size.
+                stop.compactHeadline ? "text-[34px]" : "text-[40px]",
+                "xl:text-[clamp(56px,5vw,104px)]",
                 // After the sizes: cn() drops a line height that comes before a font size.
                 "leading-[0.98]",
               )}
             >
+              {/* One line per entry below xl; one line in all from xl. The space
+                  between entries keeps the words apart for screen readers too. */}
               {stop.headline.map((line, i) => (
-                <span key={i} className="block whitespace-nowrap">
-                  {line}
-                </span>
+                <Fragment key={i}>
+                  {i > 0 && " "}
+                  <span className="block whitespace-nowrap xl:inline">{line}</span>
+                </Fragment>
               ))}
             </TourHeading>
           </div>
-          {stop.portrait && <div className={cn("xl:hidden", t.portrait)}>{stop.portrait}</div>}
+          {stop.portrait && <div className={t.portrait}>{stop.portrait}</div>}
         </GlideFromCentre>
-        <p className={cn("intro-in rise max-w-[44ch] text-[18px] leading-relaxed text-[#4a4a50] sm:text-[19px]", t.body)}>
+        <p className={cn("intro-in rise max-w-[44ch] text-[18px] xl:self-start xl:text-[clamp(19px,1.3vw,24px)] xl:[grid-area:text] leading-relaxed text-[#4a4a50] sm:text-[19px]", t.body)}>
           {stop.body}
         </p>
       </div>
 
-      {/* Opening stops unroll like a scroll below 1280px; the others fade up. */}
-      <div className={cn(stop.opening ? "unroll-in" : "intro-in rise", "[grid-area:preview]", t.preview)}>{stop.preview}</div>
+      {/* Opening stops unroll like a scroll; the others fade up. */}
+      {/* Wide screens: the preview scales up as a whole (zoom), so its parts keep their proportions. */}
+      <div className={cn(stop.opening ? "unroll-in" : "intro-in rise", "[grid-area:preview] xl:self-start xl:[zoom:1.08] 2xl:[zoom:1.18] min-[1800px]:[zoom:1.3]", t.preview)}>{stop.preview}</div>
 
       <div className={cn("intro-in rise flex flex-wrap items-center gap-x-8 gap-y-4 [grid-area:actions] xl:self-start", t.actions)}>
         {/* The last stop leads back to the start for now; point it at Today once that screen exists. */}
         <Link
           href={last ? "/start" : `/tour?stop=${n + 1}`}
-          className={cn(buttonVariants({ variant: "gloss", size: "pill" }), "w-full max-w-[18rem]")}
+          className={cn(buttonVariants({ variant: "gloss", size: "pill" }), "w-full max-w-[18rem] min-[1800px]:h-16 min-[1800px]:max-w-[21rem] min-[1800px]:text-[17px]")}
         >
           <span className="relative">{last ? "Finish the tour" : "Next stop"}</span>
         </Link>
         {n > 1 && (
           <Link
             href={`/tour?stop=${n - 1}`}
-            className="rounded-sm py-2 text-[15px] text-[#4a4a50] underline decoration-[#4a4a50]/40 underline-offset-4 hover:text-black hover:decoration-black"
+            className="rounded-sm py-2 text-[15px] text-[#4a4a50] min-[1800px]:text-[17px] underline decoration-[#4a4a50]/40 underline-offset-4 hover:text-black hover:decoration-black"
           >
             Previous stop
           </Link>
@@ -225,11 +226,11 @@ function TourStop({ n, stop }: { n: number; stop: Stop }) {
   );
 }
 
-/** Four bars, one per stop, filled up to the current one. Below 1280px the stop number sits beside them. */
+/** Four bars, one per stop, filled up to the current one, with the stop number beside them. */
 function Progress({ n }: { n: number }) {
   return (
     <span className="flex items-center gap-3">
-      <span className="num text-[13px] text-[#4a4a50] xl:hidden">
+      <span className="num text-[13px] text-[#4a4a50]">
         Stop {n} of {STOP_COUNT}
       </span>
       <span aria-hidden="true" className="flex gap-1.5">
@@ -247,41 +248,34 @@ function Progress({ n }: { n: number }) {
 async function Tour({ searchParams }: { searchParams: PageProps<"/tour">["searchParams"] }) {
   const n = parseStop((await searchParams).stop);
   const stop = await getStop(n);
-  // On opening stops below 1280px, the top bar and footer come in with the sentence.
+  // On opening stops the top bar and footer come in with the sentence.
   const chrome = stop.opening ? OPENING.chrome : "";
 
   return (
     <>
-      <div className={cn("flex items-center justify-between gap-6 px-6 pt-5 sm:px-10 lg:px-[7vw] lg:pt-8", chrome)}>
-        {/* Below 1280px: a small red gloss tile with an exit icon (a label would
-            wrap on narrow phones). The gloss is the Next stop pill's, in red: a
-            hard midline and a white sheen on the top half. From xl: the quiet
-            underlined link. */}
+      <div className={cn("flex items-center justify-between gap-6 px-6 pt-5 sm:px-10 lg:px-[7vw] lg:pt-8 xl:mx-auto xl:w-full xl:max-w-[120rem] xl:px-[5vw]", chrome)}>
+        {/* A small red gloss tile with an exit icon (a label would wrap on narrow
+            phones). The gloss is the Next stop pill's, in red: a hard midline
+            and a white sheen on the top half. */}
         <Link
           href="/start"
           aria-label="Leave the tour"
           title="Leave the tour"
-          className="relative grid size-9 place-items-center overflow-hidden rounded-[11px] bg-[linear-gradient(180deg,#e2464c_0%,#b8222a_48%,#93141b_52%,#ab1b22_100%)] text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.4),inset_0_-1px_0_rgba(255,255,255,0.1),0_5px_12px_-5px_rgba(147,20,27,0.7)] before:pointer-events-none before:absolute before:inset-x-[3px] before:top-[2px] before:h-[45%] before:rounded-[8px] before:bg-[linear-gradient(180deg,rgba(255,255,255,0.4),rgba(255,255,255,0.05))] before:content-[''] hover:brightness-110 xl:hidden"
+          className="relative grid size-9 place-items-center overflow-hidden rounded-[11px] bg-[linear-gradient(180deg,#e2464c_0%,#b8222a_48%,#93141b_52%,#ab1b22_100%)] text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.4),inset_0_-1px_0_rgba(255,255,255,0.1),0_5px_12px_-5px_rgba(147,20,27,0.7)] before:pointer-events-none before:absolute before:inset-x-[3px] before:top-[2px] before:h-[45%] before:rounded-[8px] before:bg-[linear-gradient(180deg,rgba(255,255,255,0.4),rgba(255,255,255,0.05))] before:content-[''] hover:brightness-110"
         >
           {/* LogOut mirrored, so the arrow leaves the door to the left. */}
           <LogOut aria-hidden="true" className="relative size-[18px] -scale-x-100 stroke-[2.25]" />
         </Link>
-        <Link
-          href="/start"
-          className="hidden rounded-sm py-2 text-[13px] text-[#4a4a50] underline decoration-[#4a4a50]/40 underline-offset-4 hover:text-black hover:decoration-black xl:block"
-        >
-          Leave the tour
-        </Link>
         <Progress n={n} />
       </div>
 
-      <div className="flex w-full flex-1 items-start px-6 pt-8 pb-12 sm:px-10 sm:pt-12 lg:pb-16 xl:items-center xl:py-16 xl:pr-[6vw] xl:pl-[7vw]">
-        <div className="mx-auto w-full max-w-[46rem] xl:max-w-none">
+      <div className="flex w-full flex-1 items-start px-6 pt-8 pb-12 sm:px-10 sm:pt-12 lg:pb-16 xl:items-center xl:px-[5vw] xl:py-10">
+        <div className="mx-auto w-full max-w-[46rem] xl:max-w-[110rem]">
           <TourStop n={n} stop={stop} />
         </div>
       </div>
 
-      <p className={cn("px-6 pb-6 text-[13px] text-[#4a4a50] sm:px-10 lg:px-[7vw]", chrome)}>
+      <p className={cn("px-6 pb-6 text-[13px] text-[#4a4a50] sm:px-10 lg:px-[7vw] xl:mx-auto xl:w-full xl:max-w-[120rem] xl:px-[5vw]", chrome)}>
         The clients, bankers and money here are synthetic.
       </p>
     </>

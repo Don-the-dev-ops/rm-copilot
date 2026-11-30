@@ -24,7 +24,7 @@ function PreviewFrame({
   children: ReactNode;
 }) {
   return (
-    <figure className="rounded-[32px] bg-white p-3 shadow-[0_0_0_1px_rgba(11,11,12,0.06),0_24px_48px_-28px_rgba(11,11,12,0.35)]">
+    <figure className="rounded-[32px] bg-white p-3 border border-[#0b0b0c] shadow-[0_24px_48px_-28px_rgba(11,11,12,0.35)]">
       <div className="rounded-[24px] bg-[#f6f6f7] px-5 py-5 sm:px-7 sm:py-6">
         <figcaption className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
           <span className="flex flex-col">
@@ -122,7 +122,7 @@ export function TodayPreview({ calls, summary }: { calls: Client[]; summary: Tod
 
 /**
  * When each part of the brief pops in, in ms after the preview starts to
- * unroll (see `.pop` in globals.css; phones and tablets only). One part at a
+ * unroll (see `.pop` in globals.css). One part at a
  * time, 600 ms apart, so the visitor can read along.
  */
 export const BRIEF_POPS = { why: 400, label: 1000, firstPoint: 1300, step: 600 };

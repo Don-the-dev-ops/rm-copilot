@@ -230,11 +230,11 @@
 }
 
 /*
- * Tour, phones and tablets (below 80rem). One easing for everything, and blur
- * on the headline only: blurring large blocks drops frames on phones.
+ * Tour, at every width. One easing for everything, and blur on the headline
+ * only: blurring large blocks drops frames on phones.
  *
  * .rise        fade up without blur (paragraphs, previews, buttons)
- * .chrome-in   the top bar and footer: fade up below 80rem, simply there from xl
+ * .chrome-in   the top bar and footer: fade up
  * .portrait-in the persona photo: grows from 92% as it fades in
  * .unroll-in   the preview opens like a scroll: the top strip shows, then it
  *              opens downward while its rows settle in one after another.
@@ -260,43 +260,41 @@
     clip-path: inset(-48px -48px -48px -48px round 32px);
   }
 }
-@media (width < 80rem) {
-  .intro-in.rise,
-  .chrome-in {
-    animation: rise-in var(--intro-duration, 900ms) cubic-bezier(0.22, 1, 0.36, 1) var(--intro-delay, 0ms) both;
-  }
-  .portrait-in {
-    animation: portrait-in var(--intro-duration, 900ms) cubic-bezier(0.22, 1, 0.36, 1) var(--intro-delay, 0ms) both;
-  }
-  .unroll-in {
-    animation:
-      unroll var(--intro-duration, 900ms) cubic-bezier(0.22, 1, 0.36, 1) var(--intro-delay, 0ms) both,
-      intro-fade 450ms ease-out var(--intro-delay, 0ms) both;
-  }
-  .unroll-in li {
-    animation: rise-in 800ms cubic-bezier(0.22, 1, 0.36, 1) both;
-  }
-  .unroll-in li:nth-child(1) {
-    animation-delay: calc(var(--intro-delay, 0ms) + 250ms);
-  }
-  .unroll-in li:nth-child(2) {
-    animation-delay: calc(var(--intro-delay, 0ms) + 400ms);
-  }
-  .unroll-in li:nth-child(3) {
-    animation-delay: calc(var(--intro-delay, 0ms) + 550ms);
-  }
-  .unroll-in li:nth-child(4) {
-    animation-delay: calc(var(--intro-delay, 0ms) + 700ms);
-  }
-  .unroll-in li:nth-child(n + 5) {
-    animation-delay: calc(var(--intro-delay, 0ms) + 850ms);
-  }
-  /* Parts that pop in one at a time inside an unrolling preview (the brief).
-     Each sets --pop-at, its offset from the start of the unroll. The doubled
-     class outranks the row stagger above. */
-  .unroll-in .pop.pop {
-    animation: pop-in 650ms cubic-bezier(0.22, 1, 0.36, 1) calc(var(--intro-delay, 0ms) + var(--pop-at, 0ms)) both;
-  }
+.intro-in.rise,
+.chrome-in {
+  animation: rise-in var(--intro-duration, 900ms) cubic-bezier(0.22, 1, 0.36, 1) var(--intro-delay, 0ms) both;
+}
+.portrait-in {
+  animation: portrait-in var(--intro-duration, 900ms) cubic-bezier(0.22, 1, 0.36, 1) var(--intro-delay, 0ms) both;
+}
+.unroll-in {
+  animation:
+    unroll var(--intro-duration, 900ms) cubic-bezier(0.22, 1, 0.36, 1) var(--intro-delay, 0ms) both,
+    intro-fade 450ms ease-out var(--intro-delay, 0ms) both;
+}
+.unroll-in li {
+  animation: rise-in 800ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+.unroll-in li:nth-child(1) {
+  animation-delay: calc(var(--intro-delay, 0ms) + 250ms);
+}
+.unroll-in li:nth-child(2) {
+  animation-delay: calc(var(--intro-delay, 0ms) + 400ms);
+}
+.unroll-in li:nth-child(3) {
+  animation-delay: calc(var(--intro-delay, 0ms) + 550ms);
+}
+.unroll-in li:nth-child(4) {
+  animation-delay: calc(var(--intro-delay, 0ms) + 700ms);
+}
+.unroll-in li:nth-child(n + 5) {
+  animation-delay: calc(var(--intro-delay, 0ms) + 850ms);
+}
+/* Parts that pop in one at a time inside an unrolling preview (the brief).
+   Each sets --pop-at, its offset from the start of the unroll. The doubled
+   class outranks the row stagger above. */
+.unroll-in .pop.pop {
+  animation: pop-in 650ms cubic-bezier(0.22, 1, 0.36, 1) calc(var(--intro-delay, 0ms) + var(--pop-at, 0ms)) both;
 }
 /* Pop: rise a little, swell just past full size, settle. */
 @keyframes pop-in {
