@@ -31,15 +31,17 @@ const TOUR_TODAY_SIGNALS: SignalKind[] = ["possible_fraud", "forex_growth", "sal
  *
  * QUICK: every stop on desktop, and stops without `opening` everywhere. A
  * short stagger.
- * OPENING: stops marked `opening` (1 and 2) below 1280px, in the manner of
+ * OPENING: stops marked `opening` (1 to 3) below 1280px, in the manner of
  * the onboarding screen (times in ms):
  *   300   headline fades in at the centre of the screen; photo (if any) at 450
  *   1700  both glide up to their place (GLIDE, 1100)
  *   3800  sentence, top bar and footer: 1 s after the glide lands (2800)
  *   5300  preview unrolls, 1.5 s after the sentence; its rows settle in after it
  *   6000  the button, as the preview finishes
- * One easing throughout, about 1.1 s each. Done by about 7.1 s. Stops with
- * `longRead` (stop 2) let the sentence sit 2.5 s: preview 6300, button 7000.
+ * One easing throughout, about 1.1 s each. Done by about 7.1 s.
+ * OPENING_LONG_READ (stop 2): the sentence sits 2.5 s; preview 6300, button 7000.
+ * OPENING_BRIEF (stop 3): the brief's parts pop in one at a time after the
+ * unroll (BRIEF_POPS); the button waits for the last, at 9000.
  */
 const QUICK = {
   head: "[--intro-delay:80ms]",
@@ -62,6 +64,12 @@ const OPENING_LONG_READ = {
   preview: "[--intro-delay:320ms] max-xl:[--intro-delay:6300ms] max-xl:[--intro-duration:1200ms]",
   actions: "[--intro-delay:440ms] max-xl:[--intro-delay:7000ms] max-xl:[--intro-duration:1100ms]",
 };
+/** OPENING for the brief: its parts pop in for about 3.7 s, so the button comes after them. */
+const OPENING_BRIEF = {
+  ...OPENING,
+  actions: "[--intro-delay:440ms] max-xl:[--intro-delay:9000ms] max-xl:[--intro-duration:1100ms]",
+};
+type Timing = typeof OPENING;
 const GLIDE = { delay: 1700, duration: 1100 };
 
 type Stop = {
@@ -71,10 +79,11 @@ type Stop = {
   preview: ReactNode;
   /** A photo beside the headline, below 1280px. */
   portrait?: ReactNode;
-  /** Below 1280px: the slow OPENING sequence, with the headline gliding up and the preview unrolling. */
-  opening?: boolean;
-  /** With `opening`: let the sentence sit 2.5 s before the preview (OPENING_LONG_READ). */
-  longRead?: boolean;
+  /**
+   * Below 1280px: a slow opening sequence (OPENING or a variant), with the
+   * headline gliding up and the preview unrolling. Left out: the quick stagger.
+   */
+  opening?: Timing;
 };
 
 /** The stop number from `?stop=`, kept between 1 and STOP_COUNT. */
@@ -94,7 +103,7 @@ async function getStop(n: number): Promise<Stop> {
       body: `${first} serves ${rm.clientCount} clients by helping them manage their finances better, find the products that benefit them most, and stay protected with alerts when fraud appears.`,
       preview: <RmPreview managers={rms} featuredId={rm.id} />,
       portrait: <PersonaPortrait src="/tour/thandi-portrait.jpg" className="w-[160px] shrink-0 sm:w-[210px]" />,
-      opening: true,
+      opening: OPENING,
     };
   }
 
@@ -114,8 +123,7 @@ async function getStop(n: number): Promise<Stop> {
           summary={summary}
         />
       ),
-      opening: true,
-      longRead: true,
+      opening: OPENING_LONG_READ,
     };
   }
 
@@ -127,6 +135,7 @@ async function getStop(n: number): Promise<Stop> {
       headline: ["One client,", <>one <span key="g" className="text-gold">brief</span></>],
       body: `${clientFirst} is first on the list. The AI read her accounts and wrote ${first} a brief: why to call, what to say and what to avoid.`,
       preview: <BriefPreview client={client} />,
+      opening: OPENING_BRIEF,
     };
   }
 
@@ -140,7 +149,7 @@ async function getStop(n: number): Promise<Stop> {
 
 function TourStop({ n, stop }: { n: number; stop: Stop }) {
   const last = n === STOP_COUNT;
-  const t = stop.opening ? (stop.longRead ? OPENING_LONG_READ : OPENING) : QUICK;
+  const t = stop.opening ?? QUICK;
 
   return (
     // Keyed by stop so each one mounts fresh and its reveal plays again.
