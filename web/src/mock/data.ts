@@ -820,3 +820,28 @@ export async function getBriefLog(): Promise<BriefLogEntry[]> {
 export async function getSignalRules(): Promise<SignalRule[]> {
   return signalRules;
 }
+
+// ---------------------------------------------------------------------------
+// Dashboard
+// ---------------------------------------------------------------------------
+
+export type Dashboard = {
+  rm: RelationshipManager;
+  summary: TodaySummary;
+  calls: Client[];
+  /** Card spend across the whole book, one value per month in `MONTHS`. */
+  bookCardSpend: MonthlySpend[];
+};
+
+/** Everything the dashboard shows for one RM, in one call. */
+export async function getDashboard(rmId: string): Promise<Dashboard | null> {
+  const rm = await getRelationshipManager(rmId);
+  if (!rm) return null;
+  const [summary, calls] = await Promise.all([getTodaySummary(rmId), getTodayCalls(rmId)]);
+  const book = clients.filter((c) => c.rmId === rmId);
+  const bookCardSpend = MONTHS.map((month, i) => ({
+    month,
+    amount: book.reduce((sum, c) => sum + (c.cardSpend[i]?.amount ?? 0), 0),
+  }));
+  return { rm, summary, calls, bookCardSpend };
+}
