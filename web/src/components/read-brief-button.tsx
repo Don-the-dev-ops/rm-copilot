@@ -16,10 +16,13 @@ export function ReadBriefButton({
   risk,
   brief,
   generatedLabel,
+  quiet = false,
 }: {
   clientName: string;
   signalLabel: string;
   risk: boolean;
+  /** No signal (a routine check-in): the label shows in grey, not green. */
+  quiet?: boolean;
   brief: Brief;
   /** e.g. "Written at 05:42 by deepseek-flash, prompt v6". */
   generatedLabel: string;
@@ -38,7 +41,7 @@ export function ReadBriefButton({
           <span
             className={cn(
               "w-fit rounded-full px-2.5 py-1 text-[12.5px] font-medium",
-              risk ? "bg-[#a12a2a] text-white" : "bg-[#e6f2ea] text-[#17603d]",
+              risk ? "bg-[#a12a2a] text-white" : quiet ? "bg-[#ececef] text-[#3a3a3f]" : "bg-[#e6f2ea] text-[#17603d]",
             )}
           >
             {signalLabel}

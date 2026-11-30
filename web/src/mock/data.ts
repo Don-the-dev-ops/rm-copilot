@@ -817,6 +817,32 @@ export async function getBriefLog(): Promise<BriefLogEntry[]> {
   );
 }
 
+export type BriefHistoryEntry = BriefLogEntry & {
+  category: SignalCategory | null;
+  brief: Brief;
+};
+
+/**
+ * Every brief logged for one RM's clients, newest first, with the brief text
+ * to read. The mock keeps one brief per client, so older entries show that
+ * client's current text; the real log will store each brief as written.
+ */
+export async function getBriefHistory(rmId: string): Promise<BriefHistoryEntry[]> {
+  const log = await getBriefLog();
+  const out: BriefHistoryEntry[] = [];
+  for (const entry of log) {
+    const client = clients.find((c) => c.id === entry.clientId);
+    if (!client || client.rmId !== rmId) continue;
+    const brief = await getBrief(client);
+    out.push({
+      ...entry,
+      category: client.signal?.category ?? null,
+      brief: { ...brief, model: entry.model, promptVersion: entry.promptVersion, generatedAt: entry.at },
+    });
+  }
+  return out.sort((a, b) => b.at.localeCompare(a.at));
+}
+
 export async function getSignalRules(): Promise<SignalRule[]> {
   return signalRules;
 }
