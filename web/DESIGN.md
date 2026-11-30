@@ -153,8 +153,7 @@ time, in the same white, black and gold look.
   metallic red, `.text-red`, the gold's twin, its comma pulled back 0.08em
   over the italic padding), One client, one *brief* (Refilwe
   Dlamini's brief), The logic behind / *RM Copilot* (the signal rules and
-  scores; `compactHeadline`: 34px on phones, clamp(48px, 3.9vw, 56px) from xl,
-  so "The logic behind" fits).
+  scores; `compactHeadline`: 34px on phones so "The logic behind" fits).
   Copy and numbers come from `src/mock/data.ts` getters, so they stay true
   when the data changes.
 - **Each stop**: "Stop n of 4" (13px), a two-line display headline with one
@@ -162,7 +161,8 @@ time, in the same white, black and gold look.
   then the gloss pill (Next stop; Finish the tour on the last) and a quiet
   Previous stop link.
 - **Previews** (`tour-previews.tsx`): pictures of a screen, not the screen.
-  The choice card's shell (white, 32px radius, 12px inset), an inner
+  The choice card's shell (white, 32px radius, 12px inset, a 1px black
+  outline at every width), an inner
   `#f6f6f7` panel with 24px radius, white rows with hairlines. Amounts
   tabular and right-aligned. Risk red (`text-risk`) only on Possible fraud.
   Nothing inside is a link. Stop 2's Today preview is simplified for the
@@ -179,19 +179,27 @@ time, in the same white, black and gold look.
   so its `.intro-in` fade-up replays (delays 0, 80, 200, 320, 440 ms).
   `TourHeading` moves focus to the new headline on every stop after the first.
 - **Layout.** Below 1280px: one column (text, preview, actions). From `xl`:
-  text and actions left (max 32rem), preview right. Top bar: Leave the tour
+  the headline on **one line** across the top (every stop the same size,
+  clamp(56px, 5vw, 104px); stop 1's photo clamp(112px, 8vw, 160px) beside it),
+  then the sentence (clamp(19px, 1.3vw, 24px)) and actions left
+  (clamp(26rem, 30vw, 38rem)) and the preview right, their tops aligned, 6vw
+  apart. Top bar, content and footer share one frame: 5vw side padding, max
+  120rem, so wide screens are filled rather than left with empty sides. The
+  preview scales as a whole with CSS `zoom`: 1.08 from xl, 1.18 from 2xl,
+  1.3 from 1800px. From 1800px the pill is 64px tall with 17px text. Top bar: Leave the tour
   (to `/start`) left, four progress bars right. Synthetic-data notice at the
   foot.
-- **Below 1280px (phones, tablets):** the stop number sits in the top bar
-  beside the progress bars, and the content starts at the top rather than
-  centred. Leave the tour is a 36px red gloss tile (11px radius; the gloss
+- **Top bar, at every width:** the stop number sits beside the progress
+  bars. Below 1280px the content starts at the top rather than centred.
+  Leave the tour is a 36px red gloss tile (11px radius; the gloss
   pill's midline and top sheen, in red, `#e2464c` to `#93141b`) with an 18px
   white exit icon (lucide `LogOut`, mirrored) and `aria-label`; a text label
-  wrapped on narrow phones.
-- **Opening sequence (all four stops, `opening: OPENING` or a variant), below 1280px.** Thandi's photo (`public/tour/thandi-portrait.jpg`, a square
+  wrapped on narrow phones. Desktop uses the same tile (since the
+  `desktop-cleanup` branch; it was a quiet underlined link before).
+- **Opening sequence (all four stops, `opening: OPENING` or a variant), at every width.** Thandi's photo (`public/tour/thandi-portrait.jpg`, a square
   crop of pexels-mizunokozuki-12903012, 600px) sits beside "Meet Thandi" in a circle
   frame (`PersonaPortrait`: 160px, 210px from `sm`; 4px white rim, grey
-  hairline, soft shadow). Opening sequence, in the manner of onboarding
+  hairline, soft shadow). From xl it is 112px, 32px right of the one-line headline. Opening sequence, in the manner of onboarding
   (ms): 300 headline fades in at the centre of the screen, 450 photo grows
   in from 92% (`.portrait-in`); 1700 both glide up to their place
   (`GlideFromCentre`, 1100, the onboarding glide's easing); 3800 sentence,
@@ -201,8 +209,8 @@ time, in the same white, black and gold look.
   strip, then it opens downward, its rows settling in 150ms apart); 6000
   button. One ease-out curve, about 1.1s each; done by
   about 7.1s. Blur only on the headline (`.rise` fades without it), since
-  blurring large blocks drops frames on phones. Desktop keeps the quick
-  stagger. Stop 2 uses the same sequence with a longer read (`OPENING_LONG_READ`:
+  blurring large blocks drops frames on phones. Desktop plays the same
+  sequence; the headline glides from the screen centre to the left column. Stop 2 uses the same sequence with a longer read (`OPENING_LONG_READ`:
   the sentence sits 2.5s, preview 6300, button 7000; no photo; its three rows settle in
   150ms apart). Stop 3 (`OPENING_BRIEF`): 1.5s read, then once the brief
   unrolls its parts pop in one at a time, 600ms apart (`.pop`, offsets in
