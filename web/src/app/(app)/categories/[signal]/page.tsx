@@ -1,0 +1,167 @@
+import { ArrowLeft } from "lucide-react";
+import type { Metadata } from "next";
+import Link from "next/link";
+import { notFound } from "next/navigation";
+import { Suspense, type CSSProperties } from "react";
+import { GLOSS_CARD } from "@/components/gloss";
+import { ReadBriefButton } from "@/components/read-brief-button";
+import { SignalArt } from "@/components/signal-art";
+import { formatRand, formatTime, plural } from "@/lib/format";
+import { cn } from "@/lib/utils";
+import {
+  getBrief,
+  getCategories,
+  getCategory,
+  getFeaturedRelationshipManager,
+  totalHeld,
+  type KeyFigure,
+} from "@/mock/data";
+
+/**
+ * One signal's clients: a table like Clients, with the signal's key figure in
+ * place of the signal column and a Read brief button on every row.
+ */
+type Params = { signal: string };
+
+export async function generateStaticParams(): Promise<Params[]> {
+  const rm = await getFeaturedRelationshipManager();
+  return (await getCategories(rm.id)).map((c) => ({ signal: c.slug }));
+}
+
+export async function generateMetadata({ params }: { params: Promise<Params> }): Promise<Metadata> {
+  const { signal } = await params;
+  const rm = await getFeaturedRelationshipManager();
+  const category = await getCategory(rm.id, signal);
+  return { title: { absolute: `${category?.label ?? "Category"} | RM Copilot` } };
+}
+
+const delay = (ms: number) => ({ "--intro-delay": `${ms}ms`, "--intro-duration": "650ms" }) as CSSProperties;
+
+function figureText(figure: KeyFigure): string {
+  return figure.kind === "amount" ? formatRand(figure.value) : `${figure.value} ${figure.unit}`;
+}
+
+function initials(name: string): string {
+  const parts = name.split(" ");
+  return (parts[0][0] + (parts.length > 1 ? parts[parts.length - 1][0] : "")).toUpperCase();
+}
+
+async function CategoryContent({ params }: { params: Promise<Params> }) {
+  const { signal } = await params;
+  const rm = await getFeaturedRelationshipManager();
+  const category = await getCategory(rm.id, signal);
+  if (!category) notFound();
+  const risk = category.category === "risk";
+  const rows = await Promise.all(category.clients.map(async (c) => ({ client: c, brief: await getBrief(c) })));
+  const n = rows.length;
+
+  return (
+    <div className="flex min-h-0 flex-1 flex-col gap-3 sm:gap-4">
+      {/* Back link on its own line above the picture; the header sits a little lower and looser than before. */}
+      <div className="intro-in rise flex flex-col gap-5 px-1 pt-2 pb-2 sm:pt-4" style={delay(0)}>
+        <Link
+          href="/categories"
+          className="inline-flex h-9 w-fit items-center gap-1.5 rounded-full border border-[#0b0b0c]/15 bg-white px-3.5 text-[13.5px] font-medium text-[#0b0b0c] outline-none hover:border-[#0b0b0c]/40 focus-visible:ring-3 focus-visible:ring-[#0b0b0c]/30"
+        >
+          <ArrowLeft aria-hidden="true" className="size-4" />
+          Categories
+        </Link>
+        <div className="flex items-center gap-5 sm:gap-6">
+          <SignalArt
+            kind={category.kind}
+            slug={category.slug}
+            category={category.category}
+            sizes="150px"
+            className="size-20 shrink-0 rounded-[18px] sm:size-24"
+          />
+          <div className="flex min-w-0 flex-col gap-1.5">
+            <h1 className="text-[30px] leading-tight font-semibold tracking-[-0.03em] text-[#0b0b0c] sm:text-[38px]">{category.label}</h1>
+            <p className="text-[14px] text-[#6b6b72] sm:text-[15px]">
+              <span className="num">{n}</span> {plural(n, "client", "clients")} today. {category.rule}
+            </p>
+          </div>
+        </div>
+      </div>
+
+      <section
+        className={cn("intro-in rise flex min-h-0 flex-col overflow-hidden rounded-[24px] border border-[#0b0b0c]", GLOSS_CARD)}
+        style={delay(80)}
+      >
+        {n === 0 ? (
+          <div className="grid min-h-[10rem] place-items-center p-8 text-center text-[15px] text-[#6b6b72]">
+            No clients carry this signal today.
+          </div>
+        ) : (
+          <div className="min-h-0 flex-1 overflow-y-auto">
+            <table className="w-full border-collapse text-left md:table-fixed">
+              <caption className="sr-only">
+                {category.label}: {n} {plural(n, "client", "clients")}
+              </caption>
+              <thead className="sticky top-0 z-10 bg-[#f8f8fa]/95 backdrop-blur">
+                <tr className="text-[12.5px] text-[#6b6b72]">
+                  <th scope="col" className="py-3 pr-3 pl-5 font-medium sm:pl-6 md:w-[26%]">Client</th>
+                  <th scope="col" className="hidden px-3 py-3 font-medium md:table-cell md:w-[14%]">Segment</th>
+                  <th scope="col" className="hidden px-3 py-3 font-medium lg:table-cell md:w-[26%]">Why flagged</th>
+                  <th scope="col" className="hidden px-3 py-3 text-right font-medium sm:table-cell md:w-[16%]">Held</th>
+                  <th scope="col" className="py-3 pr-5 pl-3 text-right font-medium sm:pr-6 md:w-[18%]">
+                    <span className="sr-only">Brief</span>
+                  </th>
+                </tr>
+              </thead>
+              <tbody>
+                {rows.map(({ client: c, brief }) => {
+                  const s = c.signal!;
+                  return (
+                    <tr key={c.id} className="border-t border-[#0b0b0c]/8 hover:bg-white/70">
+                      <th scope="row" className="py-3 pr-3 pl-5 font-normal sm:pl-6">
+                        <span className="flex items-center gap-3">
+                          <span
+                            aria-hidden="true"
+                            className={cn(
+                              "grid size-9 shrink-0 place-items-center rounded-full text-[12.5px] font-semibold",
+                              risk ? "bg-[#a12a2a] text-white" : "bg-[#e6f2ea] text-[#17603d]",
+                            )}
+                          >
+                            {initials(c.name)}
+                          </span>
+                          <span className="flex min-w-0 flex-col">
+                            <span className="truncate text-[15px] font-medium text-[#0b0b0c]">{c.name}</span>
+                            <span className={cn("num text-[12.5px] font-medium", risk ? "text-[#a12a2a]" : "text-[#17603d]")}>
+                              {figureText(s.keyFigure)}
+                            </span>
+                          </span>
+                        </span>
+                      </th>
+                      <td className="hidden px-3 py-3 text-[14px] text-[#0b0b0c] md:table-cell">{c.segment}</td>
+                      <td className="hidden px-3 py-3 text-[13.5px] leading-snug text-[#3a3a3f] lg:table-cell">{s.reason}</td>
+                      <td className="num hidden px-3 py-3 text-right text-[14px] whitespace-nowrap text-[#0b0b0c] sm:table-cell">
+                        {formatRand(totalHeld(c))}
+                      </td>
+                      <td className="py-3 pr-5 pl-3 text-right sm:pr-6">
+                        <ReadBriefButton
+                          clientName={c.name}
+                          signalLabel={s.label}
+                          risk={risk}
+                          brief={brief}
+                          generatedLabel={`Written at ${formatTime(brief.generatedAt)} by ${brief.model}, prompt ${brief.promptVersion}`}
+                        />
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </section>
+    </div>
+  );
+}
+
+export default function CategoryPage({ params }: { params: Promise<Params> }) {
+  return (
+    <Suspense fallback={null}>
+      <CategoryContent params={params} />
+    </Suspense>
+  );
+}

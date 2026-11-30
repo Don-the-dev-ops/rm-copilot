@@ -845,3 +845,48 @@ export async function getDashboard(rmId: string): Promise<Dashboard | null> {
   }));
   return { rm, summary, calls, bookCardSpend };
 }
+
+// ---------------------------------------------------------------------------
+// Categories: one per signal
+// ---------------------------------------------------------------------------
+
+/** URL slug for a signal, e.g. possible_fraud -> possible-fraud. */
+export function signalSlug(kind: SignalKind): string {
+  return kind.replace(/_/g, "-");
+}
+
+export type Category = {
+  kind: SignalKind;
+  slug: string;
+  label: string;
+  category: SignalCategory;
+  rule: string;
+  /** How the rule scored against the sealed answer key, e.g. "100%". */
+  result: string;
+  /** Clients in this RM's book with this signal, by rank. */
+  clients: Client[];
+};
+
+/** The five signals, risk first, each with the RM's clients that carry it. */
+export async function getCategories(rmId: string): Promise<Category[]> {
+  const book = clients.filter((c) => c.rmId === rmId);
+  const order: SignalKind[] = ["possible_fraud", "idle_cash", "forex_growth", "salary_increase", "upgrade_candidate"];
+  return order.map((kind) => {
+    const rule = signalRules.find((r) => r.kind === kind)!;
+    return {
+      kind,
+      slug: signalSlug(kind),
+      label: rule.label,
+      category: kind === "possible_fraud" ? "risk" : "opportunity",
+      rule: rule.rule,
+      result: rule.result,
+      clients: book
+        .filter((c) => c.signal?.kind === kind)
+        .sort((a, b) => (a.rank ?? 999) - (b.rank ?? 999)),
+    };
+  });
+}
+
+export async function getCategory(rmId: string, slug: string): Promise<Category | null> {
+  return (await getCategories(rmId)).find((c) => c.slug === slug) ?? null;
+}
