@@ -1,9 +1,11 @@
 import { Search } from "lucide-react";
-import Image from "next/image";
 import { Suspense, type ReactNode } from "react";
 import { AppMenuButton } from "@/components/app-menu-button";
 import { AppBrand, AppNav } from "@/components/app-sidebar";
-import { getFeaturedRelationshipManager, getTodaySummary } from "@/mock/data";
+import { RmAvatar } from "@/components/rm-avatar";
+import { getTodaySummary } from "@/mock/data";
+import { getCurrentRelationshipManager } from "@/lib/current-rm";
+import { shortName } from "@/lib/format";
 
 /**
  * The frame around every working screen, after the reference dashboard: a
@@ -11,10 +13,10 @@ import { getFeaturedRelationshipManager, getTodaySummary } from "@/mock/data";
  * white top bar with search and the RM's profile. Below lg the menu hides
  * behind a hamburger in the top bar.
  *
- * Thandi's book for now; the Team screen will let you switch RM.
+ * Whose book is open comes from the Team screen (a cookie); see lib/current-rm.ts.
  */
 async function Shell({ children }: { children: ReactNode }) {
-  const rm = await getFeaturedRelationshipManager();
+  const rm = await getCurrentRelationshipManager();
   const summary = await getTodaySummary(rm.id);
   const callsToday = summary.risk + summary.opportunities;
 
@@ -48,15 +50,9 @@ async function Shell({ children }: { children: ReactNode }) {
           </form>
 
           <div className="flex items-center gap-3">
-            <Image
-              src="/tour/thandi-portrait.jpg"
-              alt=""
-              width={44}
-              height={44}
-              className="size-10 rounded-full object-cover sm:size-11"
-            />
+            <RmAvatar rm={rm} size={44} className="size-10! sm:size-11!" />
             <span className="hidden flex-col sm:flex">
-              <span className="text-[15px] font-semibold text-[#0b0b0c]">{rm.name}</span>
+              <span className="text-[15px] font-semibold text-[#0b0b0c]">{shortName(rm.name)}</span>
               <span className="text-[13px] text-[#6b6b72]">
                 {rm.branch} · <span className="num">{rm.clientCount}</span> clients
               </span>

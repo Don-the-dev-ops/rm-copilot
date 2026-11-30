@@ -5,7 +5,8 @@ import { GLOSS_CARD } from "@/components/gloss";
 import { ReadBriefButton } from "@/components/read-brief-button";
 import { formatLongDate, formatTime, plural } from "@/lib/format";
 import { cn } from "@/lib/utils";
-import { getBriefHistory, getFeaturedRelationshipManager, type BriefHistoryEntry } from "@/mock/data";
+import { getBriefHistory, type BriefHistoryEntry } from "@/mock/data";
+import { getCurrentRelationshipManager } from "@/lib/current-rm";
 
 export const metadata: Metadata = { title: { absolute: "Historical briefs | RM Copilot" } };
 
@@ -63,7 +64,7 @@ function StatusPill({ reused }: { reused: boolean }) {
 
 async function BriefsContent({ searchParams }: { searchParams: Promise<{ filter?: string }> }) {
   const params = await searchParams;
-  const rm = await getFeaturedRelationshipManager();
+  const rm = await getCurrentRelationshipManager();
   const all = await getBriefHistory(rm.id);
   const firstName = rm.name.split(" ")[0];
 

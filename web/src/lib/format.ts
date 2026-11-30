@@ -72,3 +72,9 @@ export function countWord(n: number): string {
 export function plural(n: number, one: string, many = `${one}s`): string {
   return n === 1 ? one : many;
 }
+
+/** "Ayesha Molefe" -> "Ayesha M." (first name and surname initial). */
+export function shortName(name: string): string {
+  const parts = name.split(" ");
+  return parts.length > 1 ? `${parts[0]} ${parts[parts.length - 1][0]}.` : name;
+}

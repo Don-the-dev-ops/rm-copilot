@@ -1,5 +1,6 @@
 import type { CSSProperties, ReactNode } from "react";
 import { formatLongDate, formatRand, formatTime } from "@/lib/format";
+import { shortName } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import type { Client, KeyFigure, RelationshipManager, SignalRule, TodaySummary } from "@/mock/data";
 
@@ -47,12 +48,13 @@ function keyFigure(figure: KeyFigure): string {
   return figure.kind === "amount" ? formatRand(figure.value) : `${figure.value} ${figure.unit}`;
 }
 
-/** Stop 1: choose whose book to open. */
+/** Stop 1: choose whose book to open. Shows three rows, the featured RM first; the meta counts the whole team. */
 export function RmPreview({ managers, featuredId }: { managers: RelationshipManager[]; featuredId: string }) {
+  const shown = [...managers.filter((rm) => rm.id === featuredId), ...managers.filter((rm) => rm.id !== featuredId)].slice(0, 3);
   return (
     <PreviewFrame title="Choose a relationship manager" meta={`${managers.length} bankers`}>
       <Rows>
-        {managers.map((rm) => {
+        {shown.map((rm) => {
           const featured = rm.id === featuredId;
           return (
             <li
@@ -65,7 +67,7 @@ export function RmPreview({ managers, featuredId }: { managers: RelationshipMana
               )}
             >
               <span className="flex min-w-0 flex-col">
-                <span className={cn("truncate text-[15px] text-[#0b0b0c]", featured && "font-semibold")}>{rm.name}</span>
+                <span className={cn("truncate text-[15px] text-[#0b0b0c]", featured && "font-semibold")}>{shortName(rm.name)}</span>
                 <span className="text-[13px] text-[#6b6b72]">
                   {rm.branch}
                   {featured && " · the tour uses this book"}

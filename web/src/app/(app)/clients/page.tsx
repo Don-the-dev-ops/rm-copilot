@@ -4,7 +4,8 @@ import Link from "next/link";
 import { Suspense, type CSSProperties } from "react";
 import { formatPercent, formatRand } from "@/lib/format";
 import { cn } from "@/lib/utils";
-import { getClientBook, getFeaturedRelationshipManager, type ClientRow } from "@/mock/data";
+import { getClientBook, type ClientRow } from "@/mock/data";
+import { getCurrentRelationshipManager } from "@/lib/current-rm";
 
 export const metadata: Metadata = { title: { absolute: "Clients | RM Copilot" } };
 
@@ -93,7 +94,7 @@ function CardUse({ share }: { share: number | null }) {
 
 async function ClientsContent({ searchParams }: { searchParams: Promise<{ filter?: string; q?: string }> }) {
   const params = await searchParams;
-  const rm = await getFeaturedRelationshipManager();
+  const rm = await getCurrentRelationshipManager();
   const book = await getClientBook(rm.id);
   const firstName = rm.name.split(" ")[0];
 

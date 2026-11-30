@@ -7,6 +7,7 @@ import { GLOSS_CARD } from "@/components/gloss";
 import { ReadBriefButton } from "@/components/read-brief-button";
 import { SignalArt } from "@/components/signal-art";
 import { formatRand, formatTime, plural } from "@/lib/format";
+import { getCurrentRelationshipManager } from "@/lib/current-rm";
 import { cn } from "@/lib/utils";
 import {
   getBrief,
@@ -48,7 +49,7 @@ function initials(name: string): string {
 
 async function CategoryContent({ params }: { params: Promise<Params> }) {
   const { signal } = await params;
-  const rm = await getFeaturedRelationshipManager();
+  const rm = await getCurrentRelationshipManager();
   const category = await getCategory(rm.id, signal);
   if (!category) notFound();
   const risk = category.category === "risk";

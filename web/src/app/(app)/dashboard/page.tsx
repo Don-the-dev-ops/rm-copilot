@@ -9,11 +9,11 @@ import {
   MODEL,
   PROMPT_VERSION,
   getDashboard,
-  getFeaturedRelationshipManager,
   type Client,
   type Dashboard,
   type KeyFigure,
 } from "@/mock/data";
+import { getCurrentRelationshipManager } from "@/lib/current-rm";
 
 export const metadata: Metadata = { title: { absolute: "Dashboard | RM Copilot" } };
 
@@ -287,7 +287,7 @@ function OvernightRun({ finishedAt, bookSize, style }: { finishedAt: string; boo
 }
 
 async function DashboardContent() {
-  const rm = await getFeaturedRelationshipManager();
+  const rm = await getCurrentRelationshipManager();
   const data = await getDashboard(rm.id);
   if (!data) return null;
   const { summary, calls } = data;

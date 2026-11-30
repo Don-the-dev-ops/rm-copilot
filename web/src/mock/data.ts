@@ -74,6 +74,8 @@ export type RelationshipManager = {
   branch: string;
   clientCount: number;
   featured: boolean;
+  /** Square portrait under /public, or null to show initials. */
+  photo: string | null;
 };
 
 export type AccountType =
@@ -195,10 +197,21 @@ export const MONTHS: string[] = Array.from({ length: 12 }, (_, i) =>
 const months = (amounts: number[]): MonthlySpend[] =>
   amounts.map((amount, i) => ({ month: MONTHS[i], amount }));
 
+/** The 13 RMs from the generator (relationship_managers.csv). RM-002 holds the demo book. */
 export const relationshipManagers: RelationshipManager[] = [
-  { id: "rm-014", name: "Thandi Mokoena", branch: "Sandton", clientCount: 154, featured: true },
-  { id: "rm-022", name: "Pieter van der Merwe", branch: "Stellenbosch", clientCount: 147, featured: false },
-  { id: "rm-031", name: "Naledi Khumalo", branch: "Umhlanga", clientCount: 139, featured: false },
+  { id: "RM-001", name: "Ayesha Molefe", branch: "Sandton", clientCount: 153, featured: false, photo: "/team/rm-001.jpg" },
+  { id: "RM-002", name: "Nomvula Mahlangu", branch: "Sandton", clientCount: 160, featured: true, photo: "/tour/thandi-portrait.jpg" },
+  { id: "RM-003", name: "Sipho Naidoo", branch: "Cape Town", clientCount: 160, featured: false, photo: "/team/rm-003.jpg" },
+  { id: "RM-004", name: "Thabo Kruger", branch: "Rosebank", clientCount: 147, featured: false, photo: "/team/rm-004.jpg" },
+  { id: "RM-005", name: "Pieter Maseko", branch: "Rosebank", clientCount: 175, featured: false, photo: "/team/rm-005.jpg" },
+  { id: "RM-006", name: "Mandla Naidoo", branch: "Rosebank", clientCount: 140, featured: false, photo: "/team/rm-006.jpg" },
+  { id: "RM-007", name: "Priya Smith", branch: "Sandton", clientCount: 163, featured: false, photo: "/team/rm-007.jpg" },
+  { id: "RM-008", name: "Tshepo Ndlovu", branch: "Sandton", clientCount: 151, featured: false, photo: null },
+  { id: "RM-009", name: "Priya Maseko", branch: "Umhlanga", clientCount: 164, featured: false, photo: "/team/rm-009.jpg" },
+  { id: "RM-010", name: "Refilwe Kruger", branch: "Sandton", clientCount: 154, featured: false, photo: "/team/rm-010.jpg" },
+  { id: "RM-011", name: "Thabo Venter", branch: "Sandton", clientCount: 134, featured: false, photo: null },
+  { id: "RM-012", name: "Kagiso Mahlangu", branch: "Sandton", clientCount: 143, featured: false, photo: null },
+  { id: "RM-013", name: "Anika Molefe", branch: "Rosebank", clientCount: 156, featured: false, photo: "/team/rm-013.jpg" },
 ];
 
 // ---------------------------------------------------------------------------
@@ -211,7 +224,7 @@ const demoClients: Client[] = [
     name: "Refilwe Dlamini",
     segment: "Signature",
     clientSince: 2016,
-    rmId: "rm-014",
+    rmId: "RM-002",
     monthlyIncome: 92400,
     rank: 1,
     signal: {
@@ -287,7 +300,7 @@ const demoClients: Client[] = [
     name: "Thabo Nkosi",
     segment: "Private Banking",
     clientSince: 2012,
-    rmId: "rm-014",
+    rmId: "RM-002",
     monthlyIncome: 78500,
     rank: 2,
     signal: {
@@ -347,7 +360,7 @@ const demoClients: Client[] = [
     name: "Johan Pretorius",
     segment: "Signature",
     clientSince: 2019,
-    rmId: "rm-014",
+    rmId: "RM-002",
     monthlyIncome: 104800,
     rank: 3,
     signal: {
@@ -405,7 +418,7 @@ const demoClients: Client[] = [
     name: "Lerato Mahlangu",
     segment: "Private Banking",
     clientSince: 2021,
-    rmId: "rm-014",
+    rmId: "RM-002",
     monthlyIncome: 84250,
     rank: 4,
     signal: {
@@ -460,7 +473,7 @@ const demoClients: Client[] = [
     name: "Sipho Ndlovu",
     segment: "Private Banking",
     clientSince: 2020,
-    rmId: "rm-014",
+    rmId: "RM-002",
     monthlyIncome: 96400,
     rank: 5,
     signal: {
@@ -645,9 +658,12 @@ function generateQuietClients(rmId: string, count: number, seed: number, idStart
 
 const clients: Client[] = [
   ...demoClients,
-  ...generateQuietClients("rm-014", 149, 42, 60011),
-  ...generateQuietClients("rm-022", 147, 7, 70013),
-  ...generateQuietClients("rm-031", 139, 11, 80017),
+  // The featured book: 5 demo clients + 155 quiet ones = 160, RM-002's count.
+  ...generateQuietClients("RM-002", 155, 42, 60011),
+  // Every other RM gets a quiet book of their real size until the SQL data arrives.
+  ...relationshipManagers
+    .filter((rm) => !rm.featured)
+    .flatMap((rm, i) => generateQuietClients(rm.id, rm.clientCount, 100 + i, 100000 + i * 10000)),
 ];
 
 // ---------------------------------------------------------------------------

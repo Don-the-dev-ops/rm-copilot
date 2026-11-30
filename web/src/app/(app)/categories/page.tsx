@@ -7,7 +7,8 @@ import { buttonVariants } from "@/components/ui/button";
 import { SignalArt } from "@/components/signal-art";
 import { plural } from "@/lib/format";
 import { cn } from "@/lib/utils";
-import { getCategories, getFeaturedRelationshipManager, type Category, type SignalKind } from "@/mock/data";
+import { getCategories, type Category, type SignalKind } from "@/mock/data";
+import { getCurrentRelationshipManager } from "@/lib/current-rm";
 
 export const metadata: Metadata = { title: { absolute: "Categories | RM Copilot" } };
 
@@ -79,7 +80,7 @@ function OpportunityCard({ c, style }: { c: Category; style?: CSSProperties }) {
 }
 
 async function CategoriesContent() {
-  const rm = await getFeaturedRelationshipManager();
+  const rm = await getCurrentRelationshipManager();
   const categories = await getCategories(rm.id);
   const firstName = rm.name.split(" ")[0];
 
