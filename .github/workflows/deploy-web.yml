@@ -3,12 +3,12 @@
 #
 # Sign-in is OIDC: no password is stored. Needs repo secrets AZURE_CLIENT_ID,
 # AZURE_TENANT_ID, AZURE_SUBSCRIPTION_ID for an Entra app with a federated credential
-# for this branch and "Website Contributor" on the web app.
+# for the main branch and "Website Contributor" on the web app.
 name: Deploy web app
 
 on:
   push:
-    branches: [main, lab-17-19-sql]
+    branches: [main]
     paths: ["web/**", ".github/workflows/deploy-web.yml"]
   workflow_dispatch:
 
