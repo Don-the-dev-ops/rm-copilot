@@ -11,12 +11,7 @@ import { formatRand, formatSast, plural } from "@/lib/format";
 import { getCurrentRelationshipManager } from "@/lib/current-rm";
 import { signalKeyFigure, signalReason, type KeyFigure } from "@/lib/signal-text";
 import { cn } from "@/lib/utils";
-import {
-  getBrief,
-  getCategories,
-  getCategory,
-  getFeaturedRelationshipManager,
-} from "@/mock/data";
+import { SIGNAL_LABELS, SIGNAL_ORDER, getCategory, getTodaysBriefs, signalSlug } from "@/data";
 
 /**
  * One signal's clients (top signal only, by call rank): a table like Clients,
@@ -25,16 +20,15 @@ import {
  */
 type Params = { signal: string };
 
+// The five signals are fixed, so neither needs the database (nothing queries SQL at build time).
 export async function generateStaticParams(): Promise<Params[]> {
-  const rm = await getFeaturedRelationshipManager();
-  return (await getCategories(rm.rmId)).map((c) => ({ signal: c.slug }));
+  return SIGNAL_ORDER.map((kind) => ({ signal: signalSlug(kind) }));
 }
 
 export async function generateMetadata({ params }: { params: Promise<Params> }): Promise<Metadata> {
   const { signal } = await params;
-  const rm = await getFeaturedRelationshipManager();
-  const category = await getCategory(rm.rmId, signal);
-  return { title: { absolute: `${category?.label ?? "Category"} | RM Copilot` } };
+  const kind = SIGNAL_ORDER.find((k) => signalSlug(k) === signal);
+  return { title: { absolute: `${kind ? SIGNAL_LABELS[kind] : "Category"} | RM Copilot` } };
 }
 
 const delay = (ms: number) => ({ "--intro-delay": `${ms}ms`, "--intro-duration": "650ms" }) as CSSProperties;
@@ -52,10 +46,10 @@ function initials(name: string): string {
 async function CategoryContent({ params }: { params: Promise<Params> }) {
   const { signal } = await params;
   const rm = await getCurrentRelationshipManager();
-  const category = await getCategory(rm.rmId, signal);
+  const [category, briefs] = await Promise.all([getCategory(rm.rmId, signal), getTodaysBriefs(rm.rmId)]);
   if (!category) notFound();
   const risk = category.category === "risk";
-  const rows = await Promise.all(category.clients.map(async (c) => ({ client: c, brief: await getBrief(c) })));
+  const rows = category.clients.map((c) => ({ client: c, brief: briefs[c.clientId] ?? null }));
   const n = rows.length;
 
   return (
@@ -143,11 +137,12 @@ async function CategoryContent({ params }: { params: Promise<Params> }) {
                       </td>
                       <td className="py-3 pr-5 pl-3 text-right sm:pr-6">
                         <ReadBriefButton
+                          clientId={c.clientId}
                           clientName={c.clientName}
                           signalLabel={c.topSignal}
                           risk={risk}
                           brief={brief}
-                          generatedLabel={`Written ${formatSast(brief.generatedAt)} SAST by ${brief.model}, prompt ${brief.promptVersion}`}
+                          generatedLabel={brief ? `Written ${formatSast(brief.generatedAt)} SAST by ${brief.model}, prompt ${brief.promptVersion}` : undefined}
                         />
                       </td>
                     </tr>

@@ -3,7 +3,7 @@ import { Suspense, type ReactNode } from "react";
 import { AppMenuButton } from "@/components/app-menu-button";
 import { AppBrand, AppNav } from "@/components/app-sidebar";
 import { RmAvatar } from "@/components/rm-avatar";
-import { getTodaySummary } from "@/mock/data";
+import { getTodaySummary } from "@/data";
 import { getCurrentRelationshipManager } from "@/lib/current-rm";
 import { shortName } from "@/lib/format";
 

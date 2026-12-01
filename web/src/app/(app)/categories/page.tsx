@@ -7,7 +7,7 @@ import { buttonVariants } from "@/components/ui/button";
 import { SignalArt } from "@/components/signal-art";
 import { plural } from "@/lib/format";
 import { cn } from "@/lib/utils";
-import { getCategories, type Category, type SignalKind } from "@/mock/data";
+import { getCategories, type Category, type SignalKind } from "@/data";
 import { getCurrentRelationshipManager } from "@/lib/current-rm";
 
 export const metadata: Metadata = { title: { absolute: "Categories | RM Copilot" } };

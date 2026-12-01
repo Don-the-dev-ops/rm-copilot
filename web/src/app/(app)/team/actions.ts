@@ -3,7 +3,7 @@
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { RM_COOKIE } from "@/lib/current-rm";
-import { getRelationshipManager } from "@/mock/data";
+import { getRelationshipManager } from "@/data";
 
 /** Open another RM's book: remember the choice in a cookie, then go to their dashboard. */
 export async function switchRelationshipManager(formData: FormData) {
