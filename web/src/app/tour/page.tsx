@@ -9,14 +9,14 @@ import { BriefPreview, RmPreview, RulesPreview, TodayPreview } from "@/component
 import { buttonVariants } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import {
-  getBrief,
+  getLatestBrief,
   getFeaturedRelationshipManager,
   getRelationshipManagers,
   getSignalRules,
   getTodayCalls,
   getTodaySummary,
   type SignalKind,
-} from "@/mock/data";
+} from "@/data";
 
 export const metadata: Metadata = { title: { absolute: "Guided tour | Iris Bank" } };
 
@@ -126,7 +126,7 @@ async function getStop(n: number): Promise<Stop> {
 
   if (n === 3) {
     const [client] = await getTodayCalls(rm.rmId, 1);
-    const brief = await getBrief(client);
+    const brief = await getLatestBrief(client.clientId);
     const clientFirst = client.firstName;
     return {
       headline: ["One client,", <>one <span key="g" className="text-gold">brief</span></>],

@@ -5,7 +5,7 @@ import { GLOSS_CARD } from "@/components/gloss";
 import { ReadBriefButton } from "@/components/read-brief-button";
 import { formatLongDate, formatSast, plural } from "@/lib/format";
 import { cn } from "@/lib/utils";
-import { getBriefHistory, type BriefHistoryEntry } from "@/mock/data";
+import { getBriefHistory, type BriefHistoryEntry } from "@/data";
 import { getCurrentRelationshipManager } from "@/lib/current-rm";
 
 export const metadata: Metadata = { title: { absolute: "Historical briefs | RM Copilot" } };

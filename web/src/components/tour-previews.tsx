@@ -137,9 +137,29 @@ export const BRIEF_POPS = { headline: 300, label: 800, firstPoint: 1100, step: 5
 /** `--pop-at` for one part of the brief. */
 const popAt = (ms: number) => ({ "--pop-at": `${ms}ms` }) as CSSProperties;
 
-/** Stop 3: the brief the AI wrote for the first call, in the prompt v7 layout. */
-export function BriefPreview({ client, brief }: { client: Client; brief: Brief }) {
+/**
+ * Stop 3: the brief the AI wrote for the first call, in the prompt v7 layout,
+ * read from app.brief_log. If none has been written yet, a note says where to
+ * generate one; the tour never shows an invented brief.
+ */
+export function BriefPreview({ client, brief }: { client: Client; brief: Brief | null }) {
   const risk = client.signalCategory === "risk";
+  if (!brief) {
+    return (
+      <PreviewFrame
+        title={client.clientName}
+        meta={<span className={risk ? "font-medium text-risk" : undefined}>{client.topSignal}</span>}
+      >
+        <div className="rounded-[16px] bg-white px-4 py-5 sm:px-5">
+          <p className="text-[16px] leading-snug font-semibold tracking-[-0.01em] text-[#0b0b0c]">No brief written yet</p>
+          <p className="mt-2 text-[15px] leading-relaxed text-[#3a3a3f]">
+            Generate it in the app: open {client.topSignal} under Categories and press Read brief, then Generate brief.
+            The AI writes it in about 10 seconds and it is saved in the audit log.
+          </p>
+        </div>
+      </PreviewFrame>
+    );
+  }
   const afterPoints = BRIEF_POPS.firstPoint + BRIEF_POPS.step * brief.whyNow.length;
   const actionAt = afterPoints;
   const watchAt = actionAt + (brief.suggestedAction ? BRIEF_POPS.step : 0);

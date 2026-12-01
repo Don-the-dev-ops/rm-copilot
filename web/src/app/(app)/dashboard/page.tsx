@@ -6,7 +6,7 @@ import { buttonVariants } from "@/components/ui/button";
 import { formatLongDate, formatRand, formatSast, plural } from "@/lib/format";
 import { formatDateSpan } from "@/lib/signal-text";
 import { cn } from "@/lib/utils";
-import { MODEL, PROMPT_VERSION, getDashboard, getRelationshipManagers, type Client, type Dashboard } from "@/mock/data";
+import { MODEL, PROMPT_VERSION, getDashboard, getRelationshipManagers, type Client, type Dashboard } from "@/data";
 import { getCurrentRelationshipManager } from "@/lib/current-rm";
 
 export const metadata: Metadata = { title: { absolute: "Dashboard | RM Copilot" } };
@@ -153,9 +153,9 @@ function BookSpend({
         {topSpenders.map((t) => (
           <li key={t.clientId} className="flex flex-col gap-1">
             <span className="flex items-baseline justify-between gap-3 text-[14px]">
-              {/* TODO Lab 19: link to /clients/[id] */}
+              {/* By id, not name: two different clients can share a name (RM-002 has two Johan Ndlovus). */}
               <Link
-                href={`/clients?q=${encodeURIComponent(t.clientName)}`}
+                href={`/clients?id=${t.clientId}#${t.clientId}`}
                 className="truncate rounded-[4px] font-medium text-[#0b0b0c] underline-offset-2 outline-none hover:underline focus-visible:ring-3 focus-visible:ring-[#0b0b0c]/30"
               >
                 {t.clientName}

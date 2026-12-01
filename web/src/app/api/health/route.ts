@@ -5,7 +5,7 @@ import { DatabaseWakingError, query } from "@/lib/db";
 export async function GET() {
   await connection(); // run on every request, never at build time
   try {
-    const rows = await query("SELECT * FROM app.v_run_info");
+    const rows = await query<Record<string, unknown>>("SELECT * FROM app.v_run_info");
     return Response.json({ ok: true, ...rows[0] });
   } catch (err) {
     if (err instanceof DatabaseWakingError) {

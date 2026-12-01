@@ -5,7 +5,7 @@ import { Suspense, type CSSProperties } from "react";
 import { OtherHoldings } from "@/components/other-holdings";
 import { formatPercent, formatRand } from "@/lib/format";
 import { cn } from "@/lib/utils";
-import { getClientBook, type ClientRow } from "@/mock/data";
+import { getClientBook, type ClientRow } from "@/data";
 import { getCurrentRelationshipManager } from "@/lib/current-rm";
 
 export const metadata: Metadata = { title: { absolute: "Clients | RM Copilot" } };
@@ -97,7 +97,9 @@ function CardUse({ pct }: { pct: number | null }) {
   );
 }
 
-async function ClientsContent({ searchParams }: { searchParams: Promise<{ filter?: string; q?: string }> }) {
+type ClientsSearch = { filter?: string; q?: string; id?: string };
+
+async function ClientsContent({ searchParams }: { searchParams: Promise<ClientsSearch> }) {
   const params = await searchParams;
   const rm = await getCurrentRelationshipManager();
   const book = await getClientBook(rm.rmId);
@@ -105,6 +107,8 @@ async function ClientsContent({ searchParams }: { searchParams: Promise<{ filter
 
   const filter: FilterId = FILTERS.some((f) => f.id === params.filter) ? (params.filter as FilterId) : "all";
   const q = (params.q ?? "").trim();
+  // ?id=CL-... (from a name link elsewhere) highlights that one client's row; ids are unique, names are not.
+  const highlightId = /^CL-[0-9a-f]{10}$/.test(params.id ?? "") ? params.id : undefined;
   const searched = q ? book.filter((r) => r.clientName.toLowerCase().includes(q.toLowerCase())) : book;
   const rows = searched.filter((r) => matches(r, filter));
 
@@ -187,7 +191,15 @@ async function ClientsContent({ searchParams }: { searchParams: Promise<{ filter
                 {rows.map((r) => {
                   const risk = r.signalCategory === "risk";
                   return (
-                    <tr key={r.clientId} className="border-t border-[#0b0b0c]/8 hover:bg-white/70">
+                    <tr
+                      key={r.clientId}
+                      id={r.clientId}
+                      aria-current={r.clientId === highlightId ? "true" : undefined}
+                      className={cn(
+                        "scroll-mt-14 border-t border-[#0b0b0c]/8 hover:bg-white/70",
+                        r.clientId === highlightId && "bg-[#f6ecd9] hover:bg-[#f6ecd9]",
+                      )}
+                    >
                       <th scope="row" className="py-2.5 pr-3 pl-5 font-normal sm:pl-6">
                         <span className="flex items-center gap-3">
                           <span
@@ -245,7 +257,7 @@ async function ClientsContent({ searchParams }: { searchParams: Promise<{ filter
   );
 }
 
-export default function ClientsPage({ searchParams }: { searchParams: Promise<{ filter?: string; q?: string }> }) {
+export default function ClientsPage({ searchParams }: { searchParams: Promise<ClientsSearch> }) {
   return (
     <Suspense fallback={null}>
       <ClientsContent searchParams={searchParams} />

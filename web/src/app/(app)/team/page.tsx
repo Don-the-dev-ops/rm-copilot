@@ -6,7 +6,7 @@ import { RmAvatar } from "@/components/rm-avatar";
 import { getCurrentRelationshipManager } from "@/lib/current-rm";
 import { plural, shortName } from "@/lib/format";
 import { cn } from "@/lib/utils";
-import { getRelationshipManagers, getTodaySummary } from "@/mock/data";
+import { getRelationshipManagers, getTodaySummary } from "@/data";
 import { switchRelationshipManager } from "./actions";
 
 export const metadata: Metadata = { title: { absolute: "Team | RM Copilot" } };

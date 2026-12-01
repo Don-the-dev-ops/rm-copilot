@@ -1,20 +1,40 @@
 "use client";
 
-import { FileText } from "lucide-react";
+import { FileText, RotateCw, Sparkles } from "lucide-react";
+import { useState } from "react";
+import { Button } from "@/components/ui/button";
 import { Sheet, SheetContent, SheetDescription, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
+import { Spinner } from "@/components/ui/spinner";
+import { formatSast } from "@/lib/format";
+import { parseBrief } from "@/lib/parse-brief";
 import { cn } from "@/lib/utils";
 import type { Brief } from "@/mock/data";
 
 /**
  * "Read brief": opens the client's brief in a panel from the right, so the
- * RM reads it without leaving the list. The brief comes from the server with
- * the page; nothing is fetched on click.
+ * RM reads it without leaving the list.
+ *
+ * If the client already has a brief today it comes with the page. If not, the
+ * panel offers "Generate brief": it POSTs to /api/briefs/[clientId] (the server
+ * calls DeepSeek and logs the brief), shows a spinner, then the parsed brief.
  *
  * Laid out as prompt v7 asks the model to write it (split by lib/parse-brief.ts):
  * Headline, Why now, Suggested action, Watch out. If the model ignored the
  * layout, everything is in the headline and the panel says so.
  */
+type GenerateState =
+  | { status: "idle" }
+  | { status: "writing" }
+  | { status: "error"; message: string }
+  | { status: "done"; brief: Brief };
+
+/** "deepseek-flash, prompt v7, 07:42 SAST". */
+export function briefStamp(brief: Brief): string {
+  return `${brief.model}, prompt ${brief.promptVersion}, ${formatSast(brief.generatedAt, "time")} SAST`;
+}
+
 export function ReadBriefButton({
+  clientId,
   clientName,
   signalLabel,
   risk,
@@ -22,17 +42,52 @@ export function ReadBriefButton({
   generatedLabel,
   quiet = false,
 }: {
+  /** Needed to generate a brief when there is none yet. */
+  clientId?: string;
   clientName: string;
   signalLabel: string;
   risk: boolean;
   /** No signal (a routine check-in): the label shows in grey, not green. */
   quiet?: boolean;
-  brief: Brief;
-  /** e.g. "Written 8 Oct 2026, 07:42 SAST by deepseek-flash, prompt v7". */
-  generatedLabel: string;
+  /** Today's brief, or null to offer Generate brief. */
+  brief: Brief | null;
+  /** e.g. "Written 8 Oct 2026, 07:42 SAST by deepseek-flash, prompt v7". Defaults to the brief's stamp. */
+  generatedLabel?: string;
 }) {
-  // parseBrief puts the whole text in the headline when the labels are missing.
-  const drifted = brief.whyNow.length === 0 && !brief.suggestedAction && !brief.watchOut;
+  const [state, setState] = useState<GenerateState>({ status: "idle" });
+  const shown = brief ?? (state.status === "done" ? state.brief : null);
+  const label = shown ? (brief && generatedLabel ? generatedLabel : briefStamp(shown)) : "No brief yet today";
+
+  async function generate() {
+    if (!clientId) return;
+    setState({ status: "writing" });
+    try {
+      const res = await fetch(`/api/briefs/${clientId}`, { method: "POST" });
+      const body = (await res.json().catch(() => ({}))) as {
+        ok?: boolean;
+        error?: string;
+        briefText?: string;
+        model?: string;
+        promptVersion?: string;
+        createdAtUtc?: string;
+      };
+      if (!res.ok || !body.ok || !body.briefText) {
+        setState({ status: "error", message: body.error ?? "The brief could not be written just now." });
+        return;
+      }
+      setState({
+        status: "done",
+        brief: parseBrief(body.briefText, {
+          model: body.model ?? "",
+          promptVersion: body.promptVersion ?? "",
+          generatedAt: body.createdAtUtc ?? new Date().toISOString(),
+        }),
+      });
+    } catch {
+      setState({ status: "error", message: "No connection to the server. Check your network and try again." });
+    }
+  }
+
   return (
     <Sheet>
       <SheetTrigger
@@ -53,9 +108,49 @@ export function ReadBriefButton({
             {signalLabel}
           </span>
           <SheetTitle className="mt-3 text-[24px] font-semibold tracking-[-0.02em] text-[#0b0b0c]">{clientName}</SheetTitle>
-          <SheetDescription className="mt-1 text-[13px] text-[#6b6b72]">{generatedLabel}</SheetDescription>
+          <SheetDescription className="mt-1 text-[13px] text-[#6b6b72]">{label}</SheetDescription>
         </div>
 
+        {shown ? (
+          <BriefBody brief={shown} risk={risk} />
+        ) : (
+          <div className="flex flex-col items-start gap-4 px-6 py-6 text-[15px] leading-relaxed text-[#0b0b0c]" aria-live="polite">
+            {state.status === "writing" ? (
+              <p className="flex items-center gap-3 text-[#3a3a3f]">
+                <Spinner className="size-5" />
+                Writing the brief, about 10 seconds
+              </p>
+            ) : (
+              <>
+                <p className="text-[#3a3a3f]">
+                  {state.status === "error"
+                    ? state.message
+                    : "No brief for this client today. The AI reads the client's numbers and writes one; it is saved, so later opens today reuse it."}
+                </p>
+                {clientId && (
+                  <Button variant="gloss" className="h-11 gap-2 px-5" onClick={generate}>
+                    {state.status === "error" ? (
+                      <RotateCw aria-hidden="true" className="relative size-4" />
+                    ) : (
+                      <Sparkles aria-hidden="true" className="relative size-4" />
+                    )}
+                    <span className="relative">{state.status === "error" ? "Try again" : "Generate brief"}</span>
+                  </Button>
+                )}
+              </>
+            )}
+          </div>
+        )}
+      </SheetContent>
+    </Sheet>
+  );
+}
+
+/** The four prompt v7 parts. */
+function BriefBody({ brief, risk }: { brief: Brief; risk: boolean }) {
+  // parseBrief puts the whole text in the headline when the labels are missing.
+  const drifted = brief.whyNow.length === 0 && !brief.suggestedAction && !brief.watchOut;
+  return (
         <div className="flex flex-col gap-6 px-6 py-6 text-[15px] leading-relaxed text-[#0b0b0c]">
           {drifted ? (
             <section>
@@ -99,7 +194,5 @@ export function ReadBriefButton({
             </>
           )}
         </div>
-      </SheetContent>
-    </Sheet>
   );
 }

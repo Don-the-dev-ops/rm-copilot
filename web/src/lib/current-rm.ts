@@ -1,5 +1,5 @@
 import { cookies } from "next/headers";
-import { getFeaturedRelationshipManager, getRelationshipManager, type RelationshipManager } from "@/mock/data";
+import { getFeaturedRelationshipManager, getRelationshipManager, type RelationshipManager } from "@/data";
 
 /** Cookie that remembers whose book the visitor has open. */
 export const RM_COOKIE = "rm";
