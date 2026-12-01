@@ -3,32 +3,22 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense, type CSSProperties, type ReactNode } from "react";
 import { buttonVariants } from "@/components/ui/button";
-import { formatLongDate, formatMonthLong, formatMonthShort, formatRand, formatRandShort, formatTime, plural } from "@/lib/format";
+import { formatLongDate, formatRand, formatSast, plural } from "@/lib/format";
+import { formatDateSpan } from "@/lib/signal-text";
 import { cn } from "@/lib/utils";
-import {
-  MODEL,
-  PROMPT_VERSION,
-  getDashboard,
-  type Client,
-  type Dashboard,
-  type KeyFigure,
-} from "@/mock/data";
+import { MODEL, PROMPT_VERSION, getDashboard, getRelationshipManagers, type Client, type Dashboard } from "@/mock/data";
 import { getCurrentRelationshipManager } from "@/lib/current-rm";
 
 export const metadata: Metadata = { title: { absolute: "Dashboard | RM Copilot" } };
 
 /**
- * The dashboard: four coloured counts across the top, then the overnight run,
- * the book's card spend and today's calls. From lg it fills the window with
+ * The dashboard: four coloured counts across the top, then the book's spend
+ * over the last 90 days, the top of today's calls and the last data load. From lg it fills the window with
  * no scrolling: the second row stretches to take whatever height is left.
  *
  * Calmer than the tour: cards fade up in a short stagger, all in by ~0.45 s.
  */
 const delay = (ms: number) => ({ "--intro-delay": `${ms}ms`, "--intro-duration": "650ms" }) as CSSProperties;
-
-/** Past months on the spend chart: green stripes on a pale green fill. */
-const HATCH =
-  "bg-[#eef7f1] bg-[repeating-linear-gradient(135deg,#a9d6bb_0_2px,transparent_2px_9px)] shadow-[inset_0_0_0_1px_#a9d6bb]";
 
 /**
  * Card colours, each a deep gradient with a light top edge like the gloss
@@ -42,10 +32,6 @@ const TONES = {
   black: "bg-[linear-gradient(160deg,#3a3a3f_0%,#141416_45%,#050506_100%)]",
 } as const;
 type Tone = keyof typeof TONES;
-
-function figureText(figure: KeyFigure): string {
-  return figure.kind === "amount" ? formatRand(figure.value) : `${figure.value} ${figure.unit}`;
-}
 
 /** Faint rings in the bottom-right corner of a coloured card. */
 function Rings() {
@@ -126,128 +112,110 @@ function StatCard({
 }
 
 /**
- * What everyone in the book spent on their cards each month: green pill bars
- * with a black line joining their tops. Past months are striped; the latest
- * is solid green with its total above it.
- *
- * Bars and line share one coordinate system: each month is an equal column
- * (no grid gap, padding inside), so a point sits at the column's centre and
- * at the bar's height.
+ * Money out of all accounts across the book in the last 90 days (v_rm_summary),
+ * and the eight clients who spent most (v_rm_top_spenders) as horizontal bars,
+ * each scaled to the biggest spender. Names open the client in the Clients list.
  */
-function SpendChart({ data, bookSize, style }: { data: Dashboard["bookCardSpend"]; bookSize: number; style?: CSSProperties }) {
-  const max = Math.max(...data.map((d) => d.amount));
-  const min = Math.min(...data.map((d) => d.amount));
-  const last = data.length - 1;
-  // Lowest month at 35%, highest at 82%: room above for the label.
-  const heights = data.map((d) => 35 + ((d.amount - min) / (max - min || 1)) * 47);
-  const x = (i: number) => ((i + 0.5) / data.length) * 100;
-  const line = heights.map((h, i) => `${x(i)},${100 - h}`).join(" ");
+function BookSpend({
+  summary,
+  topSpenders,
+  style,
+}: {
+  summary: Dashboard["summary"];
+  topSpenders: Dashboard["topSpenders"];
+  style?: CSSProperties;
+}) {
+  const max = Math.max(...topSpenders.map((t) => t.spendLast90dZar), 1);
 
   return (
     <Card className={cn("border border-[#0b0b0c] md:col-span-2 xl:col-span-3", GLOSS_CARD)} style={style}>
       <CardHead
         title={
           <>
-            Book card spend
+            Book spend, last 90 days
             <span className="mt-0.5 block text-[13px] font-normal tracking-normal text-[#6b6b72]">
-              What all {bookSize} clients spent on their cards each month
+              Money out of all accounts across your {summary.bookSize} clients
             </span>
           </>
         }
-        aside={<span className="shrink-0 text-[13px] text-[#6b6b72]">last 12 months</span>}
+        aside={
+          <span className="flex shrink-0 flex-col items-end text-right">
+            <span className="num text-[17px] font-semibold text-[#0b0b0c]">{formatRand(summary.spendLast90dTotalZar)}</span>
+            <span className="text-[12.5px] text-[#6b6b72]">
+              <span className="num">{summary.txnsLast90dTotal.toLocaleString("en-US")}</span> transactions
+            </span>
+          </span>
+        }
       />
 
-      <div className="mt-5 flex min-h-[11rem] flex-1 flex-col">
-        <div className="relative min-h-0 flex-1">
-          <ul className="absolute inset-0 grid grid-cols-12">
-            {data.map((d, i) => (
-              <li key={d.month} className="flex items-end justify-center px-[3px] sm:px-1.5">
-                <span
-                  aria-hidden="true"
-                  style={{ height: `${heights[i]}%` }}
-                  className={cn(
-                    "block w-full max-w-[3.25rem] rounded-full",
-                    i === last
-                      ? "bg-[linear-gradient(180deg,#2c8558_0%,#17603d_60%,#0c3d26_100%)]"
-                      : HATCH,
-                  )}
-                />
-                <span className="sr-only">
-                  {formatMonthLong(d.month)}: {formatRand(d.amount)}
-                </span>
-              </li>
-            ))}
-          </ul>
-
-          {/* The trend line. Stretched to the box, so the stroke keeps its width with non-scaling-stroke. */}
-          <svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true" className="pointer-events-none absolute inset-0 size-full overflow-visible">
-            <polyline points={line} fill="none" stroke="#0b0b0c" strokeWidth="2" strokeLinejoin="round" strokeLinecap="round" vectorEffect="non-scaling-stroke" />
-          </svg>
-          {/* Points as HTML, so they stay round however the box is stretched. */}
-          {heights.map((h, i) => (
-            <span
-              key={i}
-              aria-hidden="true"
-              style={{ left: `${x(i)}%`, bottom: `${h}%` }}
-              className={cn(
-                "absolute block -translate-x-1/2 translate-y-1/2 rounded-full border-2 border-[#0b0b0c] bg-white",
-                i === last ? "size-3.5" : "size-2.5",
-              )}
-            />
-          ))}
-          <span
-            style={{ left: `${x(last)}%`, bottom: `calc(${heights[last]}% + 14px)` }}
-            className="num absolute -translate-x-1/2 rounded-[6px] bg-[#0b0b0c] px-1.5 py-0.5 text-[11px] font-semibold text-white"
-          >
-            {formatRandShort(data[last].amount)}
-          </span>
-        </div>
-        <ul aria-hidden="true" className="mt-2 grid grid-cols-12 text-center text-[12px] text-[#6b6b72]">
-          {data.map((d) => (
-            <li key={d.month}>
-              <span className="sm:hidden">{formatMonthShort(d.month).slice(0, 1)}</span>
-              <span className="hidden sm:inline">{formatMonthShort(d.month)}</span>
-            </li>
-          ))}
-        </ul>
-      </div>
+      <h3 className="mt-4 text-[13px] font-medium text-[#6b6b72]">Top {topSpenders.length} clients by money out</h3>
+      <ol className="mt-2 flex min-h-0 flex-1 flex-col justify-between gap-2">
+        {topSpenders.map((t) => (
+          <li key={t.clientId} className="flex flex-col gap-1">
+            <span className="flex items-baseline justify-between gap-3 text-[14px]">
+              {/* TODO Lab 19: link to /clients/[id] */}
+              <Link
+                href={`/clients?q=${encodeURIComponent(t.clientName)}`}
+                className="truncate rounded-[4px] font-medium text-[#0b0b0c] underline-offset-2 outline-none hover:underline focus-visible:ring-3 focus-visible:ring-[#0b0b0c]/30"
+              >
+                {t.clientName}
+              </Link>
+              <span className="num shrink-0 text-right text-[#0b0b0c]">{formatRand(t.spendLast90dZar)}</span>
+            </span>
+            <span aria-hidden="true" className="block h-2 rounded-full bg-[#ececef]">
+              <span
+                className="block h-full rounded-full bg-[#17603d]"
+                style={{ width: `${(t.spendLast90dZar / max) * 100}%` }}
+              />
+            </span>
+          </li>
+        ))}
+      </ol>
     </Card>
   );
 }
 
-/** Today's calls, risk first. */
-function TodaysCalls({ calls, style }: { calls: Client[]; style?: CSSProperties }) {
+/** The top of today's calls by call_rank (risk first), and a link to all of them. */
+function TodaysCalls({ calls, total, style }: { calls: Client[]; total: number; style?: CSSProperties }) {
   return (
     <Card className={cn("border border-[#0b0b0c]", GLOSS_CARD)} style={style}>
       <CardHead
-        title="Today's calls"
+        title={
+          <>
+            Today&apos;s calls
+            {total > calls.length && (
+              <span className="num mt-0.5 block text-[13px] font-normal tracking-normal text-[#6b6b72]">
+                {`Top ${calls.length} of ${total}, risk first`}
+              </span>
+            )}
+          </>
+        }
         aside={
           <Link
-            href="/clients"
+            href="/clients?filter=flagged"
             className="shrink-0 rounded-full border border-[#0b0b0c]/15 px-3 py-1 text-[13px] font-medium text-[#0b0b0c] outline-none hover:border-[#0b0b0c]/40 focus-visible:ring-3 focus-visible:ring-[#0b0b0c]/30"
           >
-            All clients
+            <span className="num">{`See all ${total}`}</span>
           </Link>
         }
       />
       {/* Scrolls inside the card when the list is longer than the space. */}
       <ol className="-mr-3 mt-2 flex max-h-[22rem] min-h-0 flex-1 flex-col overflow-y-auto pr-3 lg:max-h-none">
-        {calls.map((c, i) => {
-          const s = c.signal!;
-          const risk = s.category === "risk";
+        {calls.map((c) => {
+          const risk = c.signalCategory === "risk";
           return (
-            <li key={c.id} className="flex shrink-0 items-center gap-3 border-b border-[#ececef] py-1.5 last:border-b-0">
+            <li key={c.clientId} className="flex shrink-0 items-center gap-3 border-b border-[#ececef] py-1.5 last:border-b-0">
               <span
                 className={cn(
                   "num grid size-7 shrink-0 place-items-center rounded-full text-[12.5px] font-semibold",
                   risk ? "bg-[#a12a2a] text-white" : "bg-[#e6f2ea] text-[#17603d]",
                 )}
               >
-                {i + 1}
+                {c.callRank}
               </span>
               <span className="flex min-w-0 flex-col">
-                <span className="truncate text-[15px] font-medium text-[#0b0b0c]">{c.name}</span>
-                <span className={cn("text-[12.5px] font-medium", risk ? "text-risk" : "text-[#17603d]")}>{s.label}</span>
+                <span className="truncate text-[15px] font-medium text-[#0b0b0c]">{c.clientName}</span>
+                <span className={cn("text-[12.5px] font-medium", risk ? "text-risk" : "text-[#17603d]")}>{c.topSignal}</span>
               </span>
             </li>
           );
@@ -257,8 +225,12 @@ function TodaysCalls({ calls, style }: { calls: Client[]; style?: CSSProperties 
   );
 }
 
-/** When the overnight run finished, on a black card like Clients in book. */
-function OvernightRun({ finishedAt, bookSize, style }: { finishedAt: string; bookSize: number; style?: CSSProperties }) {
+/**
+ * When the last Gold-to-SQL load finished (v_run_info.last_load_finished_utc,
+ * shown in SAST) and how many clients it read across every RM's book, on a
+ * black card like Clients in book.
+ */
+function LastDataLoad({ finishedAt, clientsRead, style }: { finishedAt: string; clientsRead: number; style?: CSSProperties }) {
   return (
     <section
       style={style}
@@ -271,10 +243,12 @@ function OvernightRun({ finishedAt, bookSize, style }: { finishedAt: string; boo
       {/* Compact: the title and time share a line, so today's calls above get the height. */}
       <div className="relative flex items-end justify-between gap-4">
         <span className="flex flex-col">
-          <h2 className="text-[17px] font-semibold tracking-[-0.01em]">Overnight run</h2>
-          <span className="mt-1 text-[13px] text-white/75">finished, {bookSize} clients read</span>
+          <h2 className="text-[17px] font-semibold tracking-[-0.01em]">Last data load</h2>
+          <span className="mt-1 text-[13px] text-white/75">
+            {formatSast(finishedAt, "date")} · <span className="num">{clientsRead.toLocaleString("en-US")}</span> clients read
+          </span>
         </span>
-        <span className="num text-[38px] leading-none font-semibold tracking-[-0.03em]">{formatTime(finishedAt)}</span>
+        <span className="num text-[38px] leading-none font-semibold tracking-[-0.03em]">{formatSast(finishedAt, "time")}</span>
       </div>
       <p className="relative mt-3 flex items-center gap-2 text-[12.5px] text-white/75">
         <span aria-hidden="true" className="size-2 shrink-0 rounded-full bg-[#4fc07f]" />
@@ -287,13 +261,16 @@ function OvernightRun({ finishedAt, bookSize, style }: { finishedAt: string; boo
 }
 
 async function DashboardContent() {
-  const rm = await getCurrentRelationshipManager();
-  const data = await getDashboard(rm.id);
+  const [rm, rms] = await Promise.all([getCurrentRelationshipManager(), getRelationshipManagers()]);
+  const data = await getDashboard(rm.rmId);
+  // The load reads the whole bank, not one book: the sum of v_rm_list.client_count.
+  const clientsRead = rms.reduce((sum, r) => sum + r.clientCount, 0);
   if (!data) return null;
-  const { summary, calls } = data;
-  const firstName = rm.name.split(" ")[0];
-  const callsToday = summary.risk + summary.opportunities;
-  const fraud = calls.find((c) => c.signal?.kind === "possible_fraud");
+  const { summary, calls, topSpenders } = data;
+  const firstName = rm.rmName.split(" ")[0];
+  const callsToday = summary.riskCount + summary.opportunityCount;
+  // Calls are risk first, strongest first: the first fraud call is the biggest.
+  const fraud = calls.find((c) => c.topSignalKind === "possible_fraud")?.anomalySummary;
 
   return (
     <div className="flex min-h-0 flex-1 flex-col gap-3 sm:gap-4">
@@ -301,7 +278,7 @@ async function DashboardContent() {
         <div className="intro-in rise" style={delay(0)}>
           <h1 className="text-[34px] leading-tight font-semibold tracking-[-0.03em] text-[#0b0b0c] sm:text-[38px]">Dashboard</h1>
           <p className="mt-0.5 text-[15px] text-[#6b6b72]">
-            Good morning, {firstName}. {formatLongDate(summary.asOf)}.
+            Good morning, {firstName}. Data up to {formatLongDate(summary.asOfDate)}.
           </p>
         </div>
         <div className="intro-in rise flex gap-3" style={delay(60)}>
@@ -319,31 +296,31 @@ async function DashboardContent() {
           tone="gold"
           label="Calls today"
           value={callsToday}
-          note={`${summary.risk} ${plural(summary.risk, "risk", "risks")}, ${summary.opportunities} ${plural(summary.opportunities, "opportunity", "opportunities")}`}
-          href="/categories"
+          note={`${summary.riskCount} ${plural(summary.riskCount, "risk", "risks")}, ${summary.opportunityCount} ${plural(summary.opportunityCount, "opportunity", "opportunities")}`}
+          href="/clients?filter=flagged"
           style={delay(100)}
         />
         <StatCard
           tone="red"
           label="Possible fraud"
-          value={summary.risk}
-          note={fraud ? `${figureText(fraud.signal!.keyFigure)} overnight` : "Nothing overnight"}
-          href="/categories"
+          value={summary.riskCount}
+          note={fraud ? `Largest ${formatRand(fraud.anomalyTotalZar)}, ${formatDateSpan(fraud.firstDateSast, fraud.lastDateSast)}` : "No flagged payments"}
+          href="/categories/possible-fraud"
           style={delay(150)}
         />
         <StatCard
           tone="green"
           label="Opportunities"
-          value={summary.opportunities}
+          value={summary.opportunityCount}
           note="Idle cash, forex, salary, upgrade"
-          href="/categories"
+          href="/clients?filter=opportunity"
           style={delay(200)}
         />
         <StatCard
           tone="black"
           label="Clients in book"
           value={summary.bookSize}
-          note={`${summary.quiet} quiet today`}
+          note={`${summary.quietCount} quiet today`}
           href="/clients"
           style={delay(250)}
         />
@@ -351,11 +328,11 @@ async function DashboardContent() {
 
       {/* From lg this row takes the rest of the window, so nothing scrolls. */}
       <div className="grid gap-3 sm:gap-4 md:grid-cols-2 lg:min-h-[15rem] lg:flex-1 xl:grid-cols-4 xl:grid-rows-[minmax(0,1fr)]">
-        <SpendChart data={data.bookCardSpend} bookSize={summary.bookSize} style={delay(300)} />
+        <BookSpend summary={summary} topSpenders={topSpenders} style={delay(300)} />
         {/* Right-hand column: today's calls on top (takes the spare height, scrolls if short), the run below. */}
         <div className="grid min-h-0 gap-3 sm:gap-4 md:col-span-2 md:grid-cols-2 xl:col-span-1 xl:grid-cols-1 xl:grid-rows-[minmax(0,1fr)_auto]">
-          <TodaysCalls calls={calls} style={delay(350)} />
-          <OvernightRun finishedAt={summary.runFinishedAt} bookSize={summary.bookSize} style={delay(400)} />
+          <TodaysCalls calls={calls} total={callsToday} style={delay(350)} />
+          <LastDataLoad finishedAt={summary.lastLoadFinishedUtc ?? summary.dataLoadedAtUtc} clientsRead={clientsRead} style={delay(400)} />
         </div>
       </div>
     </div>

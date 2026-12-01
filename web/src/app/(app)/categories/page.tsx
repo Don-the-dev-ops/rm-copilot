@@ -81,8 +81,8 @@ function OpportunityCard({ c, style }: { c: Category; style?: CSSProperties }) {
 
 async function CategoriesContent() {
   const rm = await getCurrentRelationshipManager();
-  const categories = await getCategories(rm.id);
-  const firstName = rm.name.split(" ")[0];
+  const categories = await getCategories(rm.rmId);
+  const firstName = rm.rmName.split(" ")[0];
 
   return (
     <div className="flex min-h-0 flex-1 flex-col gap-3 sm:gap-4">
@@ -90,7 +90,7 @@ async function CategoriesContent() {
       <div className="intro-in rise -mt-2 px-1 sm:-mt-4" style={delay(0)}>
         <h1 className="text-[34px] leading-none font-semibold tracking-[-0.03em] text-[#0b0b0c] sm:text-[38px]">Categories</h1>
         <p className="mt-1.5 text-[15px] text-[#6b6b72]">
-          The five signals the overnight run looks for in {firstName}&apos;s book. Open one to see its clients.
+          The five signals RM Copilot looks for in {firstName}&apos;s book. Open one to see its clients.
         </p>
       </div>
 
@@ -131,8 +131,16 @@ async function CategoriesContent() {
                       <ArrowUpRight className="size-[18px]" />
                     </span>
                   </div>
-                  <span className="mt-2 w-fit rounded-full bg-[#a12a2a] px-2.5 py-1 text-[12.5px] font-medium text-white">
-                    <span className="num">{n}</span> {plural(n, "client", "clients")} today
+                  <span className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1.5">
+                    <span className="w-fit rounded-full bg-[#a12a2a] px-2.5 py-1 text-[12.5px] font-medium text-white">
+                      <span className="num">{n}</span> {plural(n, "client", "clients")} today
+                    </span>
+                    <span className="inline-flex items-center gap-1.5 text-[14px] text-[#0b0b0c]">
+                      <Target aria-hidden="true" className="size-[17px] stroke-[1.75] text-[#6b6b72]" />
+                      <span>
+                        <b className="num font-semibold">{c.result}</b> accurate
+                      </span>
+                    </span>
                   </span>
                   <p className="mt-3 text-[14.5px] leading-snug text-[#6b6b72]">{c.rule}</p>
                 </div>

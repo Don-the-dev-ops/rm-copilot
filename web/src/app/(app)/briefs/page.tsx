@@ -3,7 +3,7 @@ import Link from "next/link";
 import { Fragment, Suspense, type CSSProperties } from "react";
 import { GLOSS_CARD } from "@/components/gloss";
 import { ReadBriefButton } from "@/components/read-brief-button";
-import { formatLongDate, formatTime, plural } from "@/lib/format";
+import { formatLongDate, formatSast, plural } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import { getBriefHistory, type BriefHistoryEntry } from "@/mock/data";
 import { getCurrentRelationshipManager } from "@/lib/current-rm";
@@ -11,8 +11,8 @@ import { getCurrentRelationshipManager } from "@/lib/current-rm";
 export const metadata: Metadata = { title: { absolute: "Historical briefs | RM Copilot" } };
 
 /**
- * Historical briefs: every brief the AI has written for the RM's clients,
- * newest first, grouped by day. Each row shows the model, prompt version,
+ * Historical briefs (v_brief_history): every brief the AI has written for the
+ * RM's clients, newest first, grouped by day in South African time. Each row shows the model, prompt version,
  * tokens used and whether the brief was reused (one brief per client per day,
  * so a second open costs no new call). Same glossy table as Clients.
  */
@@ -65,16 +65,16 @@ function StatusPill({ reused }: { reused: boolean }) {
 async function BriefsContent({ searchParams }: { searchParams: Promise<{ filter?: string }> }) {
   const params = await searchParams;
   const rm = await getCurrentRelationshipManager();
-  const all = await getBriefHistory(rm.id);
-  const firstName = rm.name.split(" ")[0];
+  const all = await getBriefHistory(rm.rmId);
+  const firstName = rm.rmName.split(" ")[0];
 
   const filter: FilterId = FILTERS.some((f) => f.id === params.filter) ? (params.filter as FilterId) : "all";
   const rows = all.filter((e) => matches(e, filter));
 
-  // Group by calendar day, keeping newest-first order.
+  // Group by SAST calendar day (created_at_utc is UTC), keeping newest-first order.
   const days: { day: string; entries: BriefHistoryEntry[] }[] = [];
   for (const e of rows) {
-    const day = e.at.slice(0, 10);
+    const day = formatSast(e.createdAtUtc, "isoDate");
     const last = days[days.length - 1];
     if (last?.day === day) last.entries.push(e);
     else days.push({ day, entries: [e] });
@@ -130,13 +130,13 @@ async function BriefsContent({ searchParams }: { searchParams: Promise<{ filter?
                 {rows.length} {plural(rows.length, "brief", "briefs")}
               </caption>
               <thead className="sticky top-0 z-20 bg-[#f8f8fa]/95 backdrop-blur">
-                <tr className="text-[12.5px] text-[#6b6b72]">
-                  <th scope="col" className="py-3 pr-3 pl-5 font-medium sm:pl-6 md:w-[26%]">Client</th>
-                  <th scope="col" className="hidden px-3 py-3 font-medium sm:table-cell md:w-[18%]">Signal</th>
-                  <th scope="col" className="hidden px-3 py-3 font-medium lg:table-cell md:w-[18%]">Model</th>
-                  <th scope="col" className="hidden px-3 py-3 text-right font-medium md:table-cell md:w-[14%]">Tokens in / out</th>
-                  <th scope="col" className="hidden px-3 py-3 text-center font-medium sm:table-cell md:w-[10%]">Status</th>
-                  <th scope="col" className="py-3 pr-5 pl-3 text-right font-medium sm:pr-6 md:w-[14%]">
+                <tr className="text-[13.5px] text-[#6b6b72]">
+                  <th scope="col" className="py-3 pr-3 pl-5 font-semibold sm:pl-6 md:w-[26%]">Client</th>
+                  <th scope="col" className="hidden px-3 py-3 font-semibold sm:table-cell md:w-[18%]">Signal</th>
+                  <th scope="col" className="hidden px-3 py-3 font-semibold lg:table-cell md:w-[18%]">Model</th>
+                  <th scope="col" className="hidden px-3 py-3 text-right font-semibold md:table-cell md:w-[14%]">Tokens in / out</th>
+                  <th scope="col" className="hidden px-3 py-3 text-center font-semibold sm:table-cell md:w-[10%]">Status</th>
+                  <th scope="col" className="py-3 pr-5 pl-3 text-right font-semibold sm:pr-6 md:w-[14%]">
                     <span className="sr-only">Brief</span>
                   </th>
                 </tr>
@@ -159,7 +159,7 @@ async function BriefsContent({ searchParams }: { searchParams: Promise<{ filter?
                     {entries.map((e) => {
                       const risk = e.category === "risk";
                       return (
-                        <tr key={e.id} className="border-t border-[#0b0b0c]/8 hover:bg-white/70">
+                        <tr key={e.briefId} className="border-t border-[#0b0b0c]/8 hover:bg-white/70">
                           <th scope="row" className="py-2.5 pr-3 pl-5 font-normal sm:pl-6">
                             <span className="flex items-center gap-3">
                               <span
@@ -178,7 +178,7 @@ async function BriefsContent({ searchParams }: { searchParams: Promise<{ filter?
                               <span className="flex min-w-0 flex-col">
                                 <span className="truncate text-[15px] font-medium text-[#0b0b0c]">{e.clientName}</span>
                                 <span className="text-[12.5px] text-[#6b6b72]">
-                                  <span className="num">{formatTime(e.at)}</span>
+                                  <span className="num">{formatSast(e.createdAtUtc, "time")}</span>
                                   {/* On phones the status sits under the name; from sm it has its own column. */}
                                   <span className="sm:hidden"> · {e.reused ? "Reused" : "Written"}</span>
                                 </span>
@@ -207,7 +207,7 @@ async function BriefsContent({ searchParams }: { searchParams: Promise<{ filter?
                               risk={risk}
                               quiet={e.category === null}
                               brief={e.brief}
-                              generatedLabel={`${e.reused ? "Reused" : "Written"} ${formatLongDate(e.at)} at ${formatTime(e.at)} by ${e.model}, prompt ${e.promptVersion}`}
+                              generatedLabel={`${e.reused ? "Reused" : "Written"} ${formatSast(e.createdAtUtc)} SAST by ${e.model}, prompt ${e.promptVersion}`}
                             />
                           </td>
                         </tr>
