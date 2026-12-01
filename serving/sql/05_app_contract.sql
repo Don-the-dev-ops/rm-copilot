@@ -34,7 +34,7 @@ FROM serve.anomaly_transactions a
 GROUP BY a.client_id;
 GO
 
------------------------------------------------------------------- 4. client list (replaces Lab 13 version)
+------------------------------------------------------------------ 4. client list (the only definition; the Lab 13 version was removed from 03)
 CREATE OR ALTER VIEW app.v_client_list AS
 -- One line per client. Existing columns kept; new ones added for the Clients, Categories and Dashboard screens.
 -- Signal order (risk first, then opportunities): fraud, idle cash, forex growth, salary increase, upgrade.

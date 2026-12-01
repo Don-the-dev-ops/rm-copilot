@@ -1,25 +1,8 @@
 -- RM Copilot, Phase 5 Lab 13: the app's contract. The app reads these views, never serve.* directly.
 -- CREATE OR ALTER makes every view safe to re-run.
-GO
-CREATE OR ALTER VIEW app.v_client_list AS
--- One line per client for the list page.
-SELECT c.client_id,
-       c.first_name + N' ' + c.last_name                    AS client_name,
-       c.segment, c.rm_id, c.rm_name, c.branch, c.city,
-       c.main_balance_zar + c.tfsa_balance_zar               AS total_zar_balance,
-       c.offshore_balance_usd,
-       s.signal_count,
-       CASE                                                  -- one headline reason to call, risk first
-           WHEN s.anomaly = 1           THEN N'Possible fraud'
-           WHEN s.idle_cash = 1         THEN N'Idle cash'
-           WHEN s.upgrade_candidate = 1 THEN N'Upgrade candidate'
-           WHEN s.salary_increase = 1   THEN N'Salary increase'
-           WHEN s.forex_growth = 1      THEN N'Forex growth'
-           ELSE N'No action today'
-       END                                                   AS top_signal,
-       c.last_txn_date
-FROM serve.client_360 c
-JOIN serve.client_signals s ON s.client_id = c.client_id;
+-- app.v_client_list lives in 05_app_contract.sql only. Defining it here as well meant
+-- re-running this file alone would replace it with an older version, without the columns
+-- v_today_calls and v_rm_summary read.
 GO
 CREATE OR ALTER VIEW app.v_client_detail AS
 -- Everything about one client: the client page and the AI brief both read this.
