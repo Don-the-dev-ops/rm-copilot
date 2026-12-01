@@ -9,6 +9,10 @@ import type { Brief } from "@/mock/data";
  * "Read brief": opens the client's brief in a panel from the right, so the
  * RM reads it without leaving the list. The brief comes from the server with
  * the page; nothing is fetched on click.
+ *
+ * Laid out as prompt v7 asks the model to write it (split by lib/parse-brief.ts):
+ * Headline, Why now, Suggested action, Watch out. If the model ignored the
+ * layout, everything is in the headline and the panel says so.
  */
 export function ReadBriefButton({
   clientName,
@@ -24,9 +28,11 @@ export function ReadBriefButton({
   /** No signal (a routine check-in): the label shows in grey, not green. */
   quiet?: boolean;
   brief: Brief;
-  /** e.g. "Written at 05:42 by deepseek-flash, prompt v6". */
+  /** e.g. "Written 8 Oct 2026, 07:42 SAST by deepseek-flash, prompt v7". */
   generatedLabel: string;
 }) {
+  // parseBrief puts the whole text in the headline when the labels are missing.
+  const drifted = brief.whyNow.length === 0 && !brief.suggestedAction && !brief.watchOut;
   return (
     <Sheet>
       <SheetTrigger
@@ -51,27 +57,47 @@ export function ReadBriefButton({
         </div>
 
         <div className="flex flex-col gap-6 px-6 py-6 text-[15px] leading-relaxed text-[#0b0b0c]">
-          <section>
-            <h3 className="text-[13px] font-semibold text-[#6b6b72]">Why call</h3>
-            <p className="mt-1.5">{brief.whyCall}</p>
-          </section>
-          <section>
-            <h3 className="text-[13px] font-semibold text-[#6b6b72]">Talk about</h3>
-            <ol className="mt-1.5 flex flex-col gap-2">
-              {brief.talkAbout.map((point, i) => (
-                <li key={i} className="flex gap-3">
-                  <span className="num grid size-6 shrink-0 place-items-center rounded-full bg-[#f4f4f5] text-[12px] font-semibold">
-                    {i + 1}
-                  </span>
-                  <span>{point}</span>
-                </li>
-              ))}
-            </ol>
-          </section>
-          <section className={cn("rounded-[16px] p-4", risk ? "bg-[#fbefed]" : "bg-[#f4f4f5]")}>
-            <h3 className={cn("text-[13px] font-semibold", risk ? "text-[#a12a2a]" : "text-[#6b6b72]")}>Watch out</h3>
-            <p className="mt-1.5">{brief.watchOut}</p>
-          </section>
+          {drifted ? (
+            <section>
+              <h3 className="text-[13px] font-semibold text-[#6b6b72]">Brief, as written</h3>
+              <p className="mt-1.5">{brief.headline}</p>
+              <p className="mt-3 text-[13px] text-[#6b6b72]">
+                The model did not use the Headline, Why now, Suggested action and Watch out layout, so the brief is shown as it came back.
+              </p>
+            </section>
+          ) : (
+            <>
+              <section>
+                <h3 className="text-[13px] font-semibold text-[#6b6b72]">Headline</h3>
+                <p className="mt-1.5 text-[17px] leading-snug font-semibold tracking-[-0.01em]">{brief.headline}</p>
+              </section>
+              {brief.whyNow.length > 0 && (
+                <section>
+                  <h3 className="text-[13px] font-semibold text-[#6b6b72]">Why now</h3>
+                  <ul className="mt-1.5 flex flex-col gap-2">
+                    {brief.whyNow.map((point, i) => (
+                      <li key={i} className="flex gap-3">
+                        <span aria-hidden="true" className="mt-[0.6em] size-1.5 shrink-0 rounded-full bg-[#0b0b0c]" />
+                        <span>{point}</span>
+                      </li>
+                    ))}
+                  </ul>
+                </section>
+              )}
+              {brief.suggestedAction && (
+                <section>
+                  <h3 className="text-[13px] font-semibold text-[#6b6b72]">Suggested action</h3>
+                  <p className="mt-1.5">{brief.suggestedAction}</p>
+                </section>
+              )}
+              {brief.watchOut && (
+                <section className={cn("rounded-[16px] p-4", risk ? "bg-[#fbefed]" : "bg-[#f4f4f5]")}>
+                  <h3 className={cn("text-[13px] font-semibold", risk ? "text-[#a12a2a]" : "text-[#6b6b72]")}>Watch out</h3>
+                  <p className="mt-1.5">{brief.watchOut}</p>
+                </section>
+              )}
+            </>
+          )}
         </div>
       </SheetContent>
     </Sheet>

@@ -17,8 +17,8 @@ import { shortName } from "@/lib/format";
  */
 async function Shell({ children }: { children: ReactNode }) {
   const rm = await getCurrentRelationshipManager();
-  const summary = await getTodaySummary(rm.id);
-  const callsToday = summary.risk + summary.opportunities;
+  const summary = await getTodaySummary(rm.rmId);
+  const callsToday = summary.riskCount + summary.opportunityCount;
 
   // From lg the frame is exactly the window's height: screens fit it, and long lists scroll inside their cards.
   return (
@@ -52,7 +52,7 @@ async function Shell({ children }: { children: ReactNode }) {
           <div className="flex items-center gap-3">
             <RmAvatar rm={rm} size={44} className="size-10! sm:size-11!" />
             <span className="hidden flex-col sm:flex">
-              <span className="text-[15px] font-semibold text-[#0b0b0c]">{shortName(rm.name)}</span>
+              <span className="text-[15px] font-semibold text-[#0b0b0c]">{shortName(rm.rmName)}</span>
               <span className="text-[13px] text-[#6b6b72]">
                 {rm.branch} · <span className="num">{rm.clientCount}</span> clients
               </span>

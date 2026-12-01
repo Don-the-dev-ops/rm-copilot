@@ -17,8 +17,33 @@ export function formatRandShort(value: number): string {
   return `R${Math.round(value)}`;
 }
 
-export function formatPercent(share: number): string {
-  return `${Math.round(share * 100)}%`;
+const usdFormatter = new Intl.NumberFormat("en-US", { style: "currency", currency: "USD" });
+
+/** US dollars, e.g. $19,171.50 (offshore_balance_usd). */
+export function formatUsd(value: number): string {
+  return usdFormatter.format(value);
+}
+
+/** Short dollars for secondary lines: $28.9k, $1.2m, $950. */
+export function formatUsdShort(value: number): string {
+  const abs = Math.abs(value);
+  if (abs >= 1_000_000) return `$${(value / 1_000_000).toFixed(1)}m`;
+  if (abs >= 1_000) return `$${(value / 1_000).toFixed(1)}k`;
+  return `$${Math.round(value)}`;
+}
+
+/** The grey line under a current-account balance: "+ R209k tax-free savings · $28.9k offshore".
+ *  Only the parts the client has; null when they have neither. */
+export function otherHoldings(tfsaZar: number, offshoreUsd: number): string | null {
+  const parts: string[] = [];
+  if (tfsaZar > 0) parts.push(`${formatRandShort(tfsaZar)} tax-free savings`);
+  if (offshoreUsd > 0) parts.push(`${formatUsdShort(offshoreUsd)} offshore`);
+  return parts.length ? `+ ${parts.join(" · ")}` : null;
+}
+
+/** A percentage stored as 0 to 100 (card_utilisation_pct): 69.8 -> "70%". */
+export function formatPercent(pct: number): string {
+  return `${Math.round(pct)}%`;
 }
 
 const WEEKDAYS = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
@@ -46,7 +71,40 @@ export function formatShortDate(iso: string): string {
   return `${d} ${MONTHS[m - 1].slice(0, 3)} ${y}`;
 }
 
-/** "2026-11-27T05:42:00" -> "05:42". */
+/**
+ * Splits a moment into its South African wall-clock parts. The zone is set
+ * explicitly: Azure App Service runs on UTC, so the machine's local zone would
+ * show times two hours early once deployed.
+ */
+const sastParts = new Intl.DateTimeFormat("en-GB", {
+  timeZone: "Africa/Johannesburg",
+  year: "numeric",
+  month: "numeric",
+  day: "numeric",
+  hour: "2-digit",
+  minute: "2-digit",
+  hourCycle: "h23",
+});
+
+/**
+ * A UTC timestamp from SQL (created_at_utc, last_load_finished_utc) in South
+ * African time. Strings without a zone are read as UTC.
+ *   "2026-10-08T03:44:00Z" -> time "05:44", date "8 Oct 2026", dateTime "8 Oct 2026, 05:44",
+ *   isoDate "2026-10-08" (the SAST calendar day, for grouping and formatLongDate)
+ */
+export function formatSast(value: string | Date, style: "time" | "date" | "dateTime" | "isoDate" = "dateTime"): string {
+  const date =
+    typeof value === "string" && !/(Z|[+-]\d\d:?\d\d)$/i.test(value) ? new Date(`${value}Z`) : new Date(value);
+  const p = Object.fromEntries(sastParts.formatToParts(date).map((part) => [part.type, part.value]));
+  const time = `${p.hour}:${p.minute}`;
+  const day = `${Number(p.day)} ${MONTHS[Number(p.month) - 1].slice(0, 3)} ${p.year}`;
+  if (style === "time") return time;
+  if (style === "isoDate") return `${p.year}-${p.month.padStart(2, "0")}-${p.day.padStart(2, "0")}`;
+  if (style === "date") return day;
+  return `${day}, ${time}`;
+}
+
+/** "2026-11-27T05:42:00" -> "05:42". Wall-clock strings only; use formatSast for UTC timestamps. */
 export function formatTime(iso: string): string {
   return parts(iso).time;
 }

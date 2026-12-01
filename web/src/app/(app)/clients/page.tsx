@@ -2,6 +2,7 @@ import { Search } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense, type CSSProperties } from "react";
+import { OtherHoldings } from "@/components/other-holdings";
 import { formatPercent, formatRand } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import { getClientBook, type ClientRow } from "@/mock/data";
@@ -10,8 +11,9 @@ import { getCurrentRelationshipManager } from "@/lib/current-rm";
 export const metadata: Metadata = { title: { absolute: "Clients | RM Copilot" } };
 
 /**
- * Clients: the RM's whole book in one table, flagged clients first. Filter
- * pills across the top (all, fraud, opportunities, quiet) and a search box,
+ * Clients: the RM's whole book in one table (v_client_list), flagged clients
+ * first by call rank. Filter pills across the top (all, flagged, fraud,
+ * opportunities, quiet) and a search box,
  * both plain links and a GET form so the URL holds the view.
  *
  * Same look as the dashboard: a glossy white card with a black border, and
@@ -25,6 +27,7 @@ const GLOSS_CARD =
 
 const FILTERS = [
   { id: "all", label: "All clients", tone: "black" },
+  { id: "flagged", label: "Flagged", tone: "gold" },
   { id: "risk", label: "Possible fraud", tone: "red" },
   { id: "opportunity", label: "Opportunities", tone: "green" },
   { id: "quiet", label: "Quiet", tone: "grey" },
@@ -33,6 +36,7 @@ type FilterId = (typeof FILTERS)[number]["id"];
 
 const ACTIVE: Record<(typeof FILTERS)[number]["tone"], string> = {
   black: "bg-[#0b0b0c] text-white border-[#0b0b0c]",
+  gold: "bg-[#7e4e16] text-white border-[#7e4e16]",
   red: "bg-[#a12a2a] text-white border-[#a12a2a]",
   green: "bg-[#17603d] text-white border-[#17603d]",
   grey: "bg-[#6b6b72] text-white border-[#6b6b72]",
@@ -40,8 +44,9 @@ const ACTIVE: Record<(typeof FILTERS)[number]["tone"], string> = {
 
 function matches(row: ClientRow, filter: FilterId): boolean {
   if (filter === "all") return true;
-  if (filter === "quiet") return row.signal === null;
-  return row.signal?.category === filter;
+  if (filter === "flagged") return row.signalCategory !== null;
+  if (filter === "quiet") return row.signalCategory === null;
+  return row.signalCategory === filter;
 }
 
 function initials(name: string): string {
@@ -57,9 +62,9 @@ function hrefFor(filter: FilterId, q: string): string {
   return s ? `/clients?${s}` : "/clients";
 }
 
-function SignalPill({ signal }: { signal: ClientRow["signal"] }) {
-  if (!signal) return <span className="text-[13px] text-[#8a8a91]">Quiet</span>;
-  const risk = signal.category === "risk";
+function SignalPill({ row }: { row: ClientRow }) {
+  if (!row.signalCategory) return <span className="text-[13px] text-[#8a8a91]">Quiet</span>;
+  const risk = row.signalCategory === "risk";
   return (
     <span
       className={cn(
@@ -68,25 +73,25 @@ function SignalPill({ signal }: { signal: ClientRow["signal"] }) {
       )}
     >
       <span aria-hidden="true" className={cn("size-1.5 rounded-full", risk ? "bg-white" : "bg-[#17603d]")} />
-      {signal.label}
+      {row.topSignal}
     </span>
   );
 }
 
-/** Credit card limit used: the balance as a share of the limit, a thin bar and the percentage. */
-function CardUse({ share }: { share: number | null }) {
-  if (share === null) return <span className="text-[13px] text-[#8a8a91]">No card</span>;
-  const high = share >= 0.8;
+/** Credit card limit used (card_utilisation_pct, 0 to 100): a thin bar and the percentage. */
+function CardUse({ pct }: { pct: number | null }) {
+  if (pct === null) return <span className="text-[13px] text-[#8a8a91]">No card</span>;
+  const high = pct >= 80;
   return (
     <span className="flex items-center justify-end gap-2.5">
       <span aria-hidden="true" className="hidden h-1.5 w-16 overflow-hidden rounded-full bg-[#e4e4e8] sm:block">
         <span
-          style={{ width: `${Math.min(share, 1) * 100}%` }}
+          style={{ width: `${Math.min(pct, 100)}%` }}
           className={cn("block h-full rounded-full", high ? "bg-[#a12a2a]" : "bg-[#0b0b0c]")}
         />
       </span>
       <span className={cn("num w-10 text-right text-[14px]", high ? "font-semibold text-[#a12a2a]" : "text-[#0b0b0c]")}>
-        {formatPercent(share)}
+        {formatPercent(pct)}
       </span>
     </span>
   );
@@ -95,12 +100,12 @@ function CardUse({ share }: { share: number | null }) {
 async function ClientsContent({ searchParams }: { searchParams: Promise<{ filter?: string; q?: string }> }) {
   const params = await searchParams;
   const rm = await getCurrentRelationshipManager();
-  const book = await getClientBook(rm.id);
-  const firstName = rm.name.split(" ")[0];
+  const book = await getClientBook(rm.rmId);
+  const firstName = rm.rmName.split(" ")[0];
 
   const filter: FilterId = FILTERS.some((f) => f.id === params.filter) ? (params.filter as FilterId) : "all";
   const q = (params.q ?? "").trim();
-  const searched = q ? book.filter((r) => r.name.toLowerCase().includes(q.toLowerCase())) : book;
+  const searched = q ? book.filter((r) => r.clientName.toLowerCase().includes(q.toLowerCase())) : book;
   const rows = searched.filter((r) => matches(r, filter));
 
   return (
@@ -170,47 +175,47 @@ async function ClientsContent({ searchParams }: { searchParams: Promise<{ filter
                 {rows.length} {rows.length === 1 ? "client" : "clients"}
               </caption>
               <thead className="sticky top-0 z-10 bg-[#f8f8fa]/95 backdrop-blur">
-                <tr className="text-[12.5px] font-medium text-[#6b6b72]">
-                  <th scope="col" className="py-3 pr-3 pl-5 font-medium sm:pl-6 md:w-[26%]">Client</th>
-                  <th scope="col" className="hidden px-3 py-3 font-medium md:table-cell md:w-[14%]">Segment</th>
-                  <th scope="col" className="hidden px-3 py-3 text-center font-medium sm:table-cell md:w-[20%]">Signal</th>
-                  <th scope="col" className="px-3 py-3 text-right font-medium md:w-[18%]">Held</th>
-                  <th scope="col" className="hidden py-3 pr-5 pl-3 text-right font-medium sm:table-cell sm:pr-6 md:w-[22%]">Credit card limit</th>
+                <tr className="text-[13.5px] font-semibold text-[#6b6b72]">
+                  <th scope="col" className="py-3 pr-3 pl-5 font-semibold sm:pl-6 md:w-[26%]">Client</th>
+                  <th scope="col" className="hidden px-3 py-3 font-semibold md:table-cell md:w-[14%]">Segment</th>
+                  <th scope="col" className="hidden px-3 py-3 text-center font-semibold sm:table-cell md:w-[20%]">Signal</th>
+                  <th scope="col" className="px-3 py-3 text-right font-semibold md:w-[18%]">Current account</th>
+                  <th scope="col" className="hidden py-3 pr-5 pl-3 text-right font-semibold sm:table-cell sm:pr-6 md:w-[22%]">Credit card used</th>
                 </tr>
               </thead>
               <tbody>
                 {rows.map((r) => {
-                  const risk = r.signal?.category === "risk";
+                  const risk = r.signalCategory === "risk";
                   return (
-                    <tr key={r.id} className="border-t border-[#0b0b0c]/8 hover:bg-white/70">
+                    <tr key={r.clientId} className="border-t border-[#0b0b0c]/8 hover:bg-white/70">
                       <th scope="row" className="py-2.5 pr-3 pl-5 font-normal sm:pl-6">
                         <span className="flex items-center gap-3">
                           <span
                             aria-hidden="true"
                             className={cn(
                               "grid size-9 shrink-0 place-items-center rounded-full text-[12.5px] font-semibold",
-                              r.signal === null
+                              r.signalCategory === null
                                 ? "bg-[#ececef] text-[#3a3a3f]"
                                 : risk
                                   ? "bg-[#a12a2a] text-white"
                                   : "bg-[#e6f2ea] text-[#17603d]",
                             )}
                           >
-                            {initials(r.name)}
+                            {initials(r.clientName)}
                           </span>
                           <span className="flex min-w-0 flex-col">
-                            <span className="truncate text-[15px] font-medium text-[#0b0b0c]">{r.name}</span>
+                            <span className="truncate text-[15px] font-medium text-[#0b0b0c]">{r.clientName}</span>
                             <span className="text-[12.5px] text-[#6b6b72]">
                               {/* On phones the signal sits under the name; from sm it has its own column. */}
-                              {r.signal ? (
+                              {r.signalCategory ? (
                                 <span className={cn("font-medium sm:hidden", risk ? "text-[#a12a2a]" : "text-[#17603d]")}>
-                                  {r.signal.label}
+                                  {r.topSignal}
                                 </span>
                               ) : (
                                 <span className="sm:hidden">Quiet</span>
                               )}
                               <span className="hidden sm:inline">
-                                Client since <span className="num">{r.clientSince}</span>
+                                Client since <span className="num">{r.clientSinceYear}</span>
                               </span>
                             </span>
                           </span>
@@ -218,11 +223,15 @@ async function ClientsContent({ searchParams }: { searchParams: Promise<{ filter
                       </th>
                       <td className="hidden px-3 py-2.5 text-[14px] text-[#0b0b0c] md:table-cell">{r.segment}</td>
                       <td className="hidden px-3 py-2.5 text-center sm:table-cell">
-                        <SignalPill signal={r.signal} />
+                        <SignalPill row={r} />
                       </td>
-                      <td className="num px-3 py-2.5 text-right text-[14px] whitespace-nowrap text-[#0b0b0c]">{formatRand(r.totalHeld)}</td>
+                      <td className="px-3 py-2.5 text-right text-[14px] whitespace-nowrap text-[#0b0b0c]">
+                        {/* Current account is the money the signals use; TFSA and offshore are shown, not added in. */}
+                        <span className="num block">{formatRand(r.mainBalanceZar)}</span>
+                        <OtherHoldings tfsaZar={r.tfsaBalanceZar} offshoreUsd={r.offshoreBalanceUsd} />
+                      </td>
                       <td className="hidden py-2.5 pr-5 pl-3 sm:table-cell sm:pr-6">
-                        <CardUse share={r.cardUtilisation} />
+                        <CardUse pct={r.creditLimitZar > 0 ? r.cardUtilisationPct : null} />
                       </td>
                     </tr>
                   );

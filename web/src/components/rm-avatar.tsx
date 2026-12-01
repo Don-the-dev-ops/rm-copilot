@@ -22,7 +22,7 @@ export function RmAvatar({ rm, size, className }: { rm: RelationshipManager; siz
       />
     );
   }
-  const parts = rm.name.split(" ");
+  const parts = rm.rmName.split(" ");
   const initials = (parts[0][0] + parts[parts.length - 1][0]).toUpperCase();
   return (
     <span

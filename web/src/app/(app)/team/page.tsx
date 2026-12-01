@@ -25,8 +25,8 @@ async function TeamContent() {
   const [current, rms] = await Promise.all([getCurrentRelationshipManager(), getRelationshipManagers()]);
   const cards = await Promise.all(
     rms.map(async (rm) => {
-      const s = await getTodaySummary(rm.id);
-      return { rm, calls: s.risk + s.opportunities };
+      const s = await getTodaySummary(rm.rmId);
+      return { rm, calls: s.riskCount + s.opportunityCount };
     }),
   );
 
@@ -41,11 +41,11 @@ async function TeamContent() {
 
       <ul className="grid flex-1 grid-cols-1 gap-3 sm:grid-cols-2 sm:gap-4 lg:grid-cols-3 xl:grid-cols-5 xl:grid-rows-3">
         {cards.map(({ rm, calls }, i) => {
-          const open = rm.id === current.id;
+          const open = rm.rmId === current.rmId;
           return (
-            <li key={rm.id} className="intro-in rise flex" style={delay(80 + i * 30)}>
+            <li key={rm.rmId} className="intro-in rise flex" style={delay(80 + i * 30)}>
               <form action={switchRelationshipManager} className="flex flex-1">
-                <input type="hidden" name="rmId" value={rm.id} />
+                <input type="hidden" name="rmId" value={rm.rmId} />
                 <button
                   type="submit"
                   aria-current={open ? "true" : undefined}
@@ -59,7 +59,7 @@ async function TeamContent() {
                   <span className="flex items-center gap-3.5">
                     <RmAvatar rm={rm} size={56} className={cn(open && "ring-2 ring-[#BF8336] ring-offset-2")} />
                     <span className="flex min-w-0 flex-col">
-                      <span className="truncate text-[17px] font-semibold tracking-[-0.01em] text-[#0b0b0c]">{shortName(rm.name)}</span>
+                      <span className="truncate text-[17px] font-semibold tracking-[-0.01em] text-[#0b0b0c]">{shortName(rm.rmName)}</span>
                       <span className="text-[13.5px] text-[#6b6b72]">
                         {rm.branch} · <span className="num">{rm.clientCount}</span> clients
                       </span>
@@ -80,7 +80,7 @@ async function TeamContent() {
                       </span>
                     )}
                   </span>
-                  <span className="sr-only">{open ? "This book is open" : `Open ${rm.name}'s book`}</span>
+                  <span className="sr-only">{open ? "This book is open" : `Open ${rm.rmName}'s book`}</span>
                 </button>
               </form>
             </li>

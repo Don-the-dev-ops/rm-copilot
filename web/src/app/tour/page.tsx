@@ -9,7 +9,7 @@ import { BriefPreview, RmPreview, RulesPreview, TodayPreview } from "@/component
 import { buttonVariants } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import {
-  getClient,
+  getBrief,
   getFeaturedRelationshipManager,
   getRelationshipManagers,
   getSignalRules,
@@ -22,7 +22,7 @@ export const metadata: Metadata = { title: { absolute: "Guided tour | Iris Bank"
 
 const STOP_COUNT = 4;
 
-/** The calls the tour's Today preview shows, by signal: Refilwe, Johan and Lerato. */
+/** The tour's Today preview shows the first call of each of these signals: one risk, two opportunities. */
 const TOUR_TODAY_SIGNALS: SignalKind[] = ["possible_fraud", "forex_growth", "salary_increase"];
 
 /**
@@ -95,21 +95,23 @@ function parseStop(value: string | string[] | undefined): number {
 
 async function getStop(n: number): Promise<Stop> {
   const rm = await getFeaturedRelationshipManager();
-  const first = rm.name.split(" ")[0];
+  const first = rm.rmName.split(" ")[0];
 
   if (n === 1) {
     const rms = await getRelationshipManagers();
     return {
       headline: ["Meet", <span key="g" className="text-gold">{first}</span>],
       body: `${first} serves ${rm.clientCount} clients by helping them manage their finances better, find the products that benefit them most, and stay protected with alerts when fraud appears.`,
-      preview: <RmPreview managers={rms} featuredId={rm.id} />,
-      portrait: <PersonaPortrait src="/tour/thandi-portrait.jpg" className="w-[160px] shrink-0 sm:w-[210px] xl:w-[clamp(112px,8vw,160px)]" />,
+      preview: <RmPreview managers={rms} featuredId={rm.rmId} />,
+      portrait: <PersonaPortrait src={rm.photo ?? "/tour/thandi-portrait.jpg"} className="w-[160px] shrink-0 sm:w-[210px] xl:w-[clamp(112px,8vw,160px)]" />,
       opening: OPENING,
     };
   }
 
   if (n === 2) {
-    const [calls, summary] = await Promise.all([getTodayCalls(rm.id), getTodaySummary(rm.id)]);
+    const [calls, summary] = await Promise.all([getTodayCalls(rm.rmId), getTodaySummary(rm.rmId)]);
+    // Calls come in call_rank order, so the first of each signal is its strongest.
+    const shown = TOUR_TODAY_SIGNALS.flatMap((kind) => calls.find((c) => c.topSignalKind === kind) ?? []);
     return {
       headline: [
         // The comma is pulled back over the metallic word's italic padding.
@@ -117,25 +119,19 @@ async function getStop(n: number): Promise<Stop> {
         <>more <span className="text-gold">calling</span></>,
       ],
       body: `Before each call, ${first} reviews client statements by hand, and fraud only reaches her once another team flags it. That leaves little time to call. RM Copilot reviews every client overnight and uses rules to sort who needs a call today.`,
-      // The tour shows three of the five calls: one risk and two opportunities.
-      preview: (
-        <TodayPreview
-          calls={calls.filter((c) => TOUR_TODAY_SIGNALS.includes(c.signal!.kind))}
-          summary={summary}
-        />
-      ),
+      preview: <TodayPreview calls={shown} totalCalls={calls.length} summary={summary} />,
       opening: OPENING_LONG_READ,
     };
   }
 
   if (n === 3) {
-    const [top] = await getTodayCalls(rm.id);
-    const client = (await getClient(top.id))!;
-    const clientFirst = client.name.split(" ")[0];
+    const [client] = await getTodayCalls(rm.rmId, 1);
+    const brief = await getBrief(client);
+    const clientFirst = client.firstName;
     return {
       headline: ["One client,", <>one <span key="g" className="text-gold">brief</span></>],
-      body: `${clientFirst} is first on the list. The AI read her accounts and wrote ${first} a brief: why to call, what to say and what to avoid.`,
-      preview: <BriefPreview client={client} />,
+      body: `${clientFirst} is first on the list. The AI read the accounts and wrote ${first} a brief: why to call now, what to suggest and what to watch out for.`,
+      preview: <BriefPreview client={client} brief={brief} />,
       opening: OPENING_BRIEF,
     };
   }
