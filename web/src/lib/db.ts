@@ -1,5 +1,6 @@
 import "server-only";
 import sql from "mssql";
+import { connection } from "next/server";
 
 /** Thrown when the free-tier database is still waking up after all retries. */
 export class DatabaseWakingError extends Error {
@@ -56,6 +57,9 @@ const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
  * Retries for about 50 seconds while the database wakes up.
  */
 export async function query<T>(text: string, params: Record<string, unknown> = {}): Promise<T[]> {
+  // Database reads belong to a request, never to the build: this marks the caller
+  // dynamic, so prerendering stops here instead of querying SQL at build time.
+  await connection();
   const waits = [5_000, 10_000, 15_000, 20_000];
   for (let attempt = 0; ; attempt++) {
     try {
