@@ -1,0 +1,74 @@
+# Build the Next.js app on GitHub's runner and deploy the finished standalone server
+# to Azure App Service (app-rmcopilot-dh01). App Service only runs `node server.js`.
+#
+# Sign-in is OIDC: no password is stored. Needs repo secrets AZURE_CLIENT_ID,
+# AZURE_TENANT_ID, AZURE_SUBSCRIPTION_ID for an Entra app with a federated credential
+# for this branch and "Website Contributor" on the web app.
+name: Deploy web app
+
+on:
+  push:
+    branches: [main, lab-17-19-sql]
+    paths: ["web/**", ".github/workflows/deploy-web.yml"]
+  workflow_dispatch:
+
+permissions:
+  id-token: write # OIDC token for azure/login
+  contents: read
+
+concurrency:
+  group: deploy-web
+  cancel-in-progress: false
+
+env:
+  AZURE_WEBAPP_NAME: app-rmcopilot-dh01
+
+jobs:
+  build-and-deploy:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: web
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+
+      - run: npm ci
+      - run: npm run lint
+      - run: npm run build
+        env:
+          NEXT_TELEMETRY_DISABLED: "1"
+
+      # Standalone output does not include the static assets: copy them in.
+      - name: Assemble package
+        run: |
+          cp -r .next/static .next/standalone/.next/static
+          cp -r public .next/standalone/ 2>/dev/null || true
+          cd .next/standalone && zip -qr ../../../app.zip .
+
+      - uses: azure/login@v2
+        with:
+          client-id: ${{ secrets.AZURE_CLIENT_ID }}
+          tenant-id: ${{ secrets.AZURE_TENANT_ID }}
+          subscription-id: ${{ secrets.AZURE_SUBSCRIPTION_ID }}
+
+      - uses: azure/webapps-deploy@v3
+        with:
+          app-name: ${{ env.AZURE_WEBAPP_NAME }}
+          package: app.zip
+
+      - name: Health check
+        run: |
+          for i in $(seq 1 12); do
+            code=$(curl -s -o /tmp/health.json -w "%{http_code}" https://${{ env.AZURE_WEBAPP_NAME }}.azurewebsites.net/api/health || true)
+            echo "attempt $i: HTTP $code"; cat /tmp/health.json 2>/dev/null; echo
+            [ "$code" = "200" ] && exit 0
+            sleep 15
+          done
+          echo "Health check did not return 200 (the database may be waking up, or the app identity lacks SQL access)."
+          exit 1
