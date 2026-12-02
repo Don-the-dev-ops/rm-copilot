@@ -69,8 +69,11 @@ Each has a matching type in `web/src/mock/data.ts`, column for column, in camelC
 - The RM whose book is open comes from the `rm` cookie (`web/src/lib/current-rm.ts`);
   the featured RM until the visitor switches on Team.
 - Database: Azure SQL with Entra-only auth via an access token (`@azure/identity` +
-  `mssql`). The free tier auto-pauses; the first query can fail with error 40613 for up
-  to a minute, so retry and show a "waking up" state.
+  `mssql`). Since 2026-12-02 the database is on provisioned **Basic (5 DTU, 2 GB)** and
+  never pauses (`infra/08_sql_always_on.ps1`; the free offer is off for good). About
+  USD 0.235 a day from the trial credit; decide after 2026-12-06 whether to keep it.
+  Keep the retry and "waking up" state for error 40613 anyway, in case it goes back
+  to serverless.
 - Hosting (Lab 20): Azure App Service (Linux, Node 24), managed identity to SQL.
 
 ### Mock data (until Lab 18)
