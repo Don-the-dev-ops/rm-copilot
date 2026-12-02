@@ -199,8 +199,9 @@ function TodaysCalls({ calls, total, style }: { calls: Client[]; total: number; 
           </Link>
         }
       />
-      {/* Scrolls inside the card when the list is longer than the space. */}
-      <ol className="-mr-3 mt-2 flex max-h-[22rem] min-h-0 flex-1 flex-col overflow-y-auto pr-3 lg:max-h-none">
+      {/* Scrolls inside the card when the list is longer than the space. From lg
+          `contain-size` keeps the list from setting the row's height: Book spend does that. */}
+      <ol className="-mr-3 mt-2 flex max-h-[22rem] min-h-0 flex-1 flex-col overflow-y-auto pr-3 lg:max-h-none lg:contain-size">
         {calls.map((c) => {
           const risk = c.signalCategory === "risk";
           return (
@@ -326,8 +327,9 @@ async function DashboardContent() {
         />
       </div>
 
-      {/* From lg this row takes the rest of the window, so nothing scrolls. */}
-      <div className="grid gap-3 sm:gap-4 md:grid-cols-2 lg:min-h-[15rem] lg:flex-1 xl:grid-cols-4 xl:grid-rows-[minmax(0,1fr)]">
+      {/* From lg this row takes the rest of the window, but never less than Book spend
+          needs: on a short window the page scrolls rather than cutting the card off. */}
+      <div className="grid gap-3 sm:gap-4 md:grid-cols-2 lg:flex-1 xl:grid-cols-4 xl:grid-rows-[minmax(min-content,1fr)]">
         <BookSpend summary={summary} topSpenders={topSpenders} style={delay(300)} />
         {/* Right-hand column: today's calls on top (takes the spare height, scrolls if short), the run below. */}
         <div className="grid min-h-0 gap-3 sm:gap-4 md:col-span-2 md:grid-cols-2 xl:col-span-1 xl:grid-cols-1 xl:grid-rows-[minmax(0,1fr)_auto]">
