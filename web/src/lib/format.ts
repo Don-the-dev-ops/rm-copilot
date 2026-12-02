@@ -32,13 +32,15 @@ export function formatUsdShort(value: number): string {
   return `$${Math.round(value)}`;
 }
 
-/** The grey line under a current-account balance: "+ R209k tax-free savings · $28.9k offshore".
- *  Only the parts the client has; null when they have neither. */
-export function otherHoldings(tfsaZar: number, offshoreUsd: number): string | null {
-  const parts: string[] = [];
-  if (tfsaZar > 0) parts.push(`${formatRandShort(tfsaZar)} tax-free savings`);
-  if (offshoreUsd > 0) parts.push(`${formatUsdShort(offshoreUsd)} offshore`);
-  return parts.length ? `+ ${parts.join(" · ")}` : null;
+/** The grey lines under a current-account balance, one per holding:
+ *  ["+ R209k tax-free savings", "+ $28.9k offshore"]. Only the ones the client has.
+ *  NBSP (a no-break space) keeps the "+" with its amount when a narrow column wraps the line. */
+const NBSP = "\u00a0";
+export function otherHoldings(tfsaZar: number, offshoreUsd: number): string[] {
+  const lines: string[] = [];
+  if (tfsaZar > 0) lines.push(`+${NBSP}${formatRandShort(tfsaZar)} tax-free savings`);
+  if (offshoreUsd > 0) lines.push(`+${NBSP}${formatUsdShort(offshoreUsd)} offshore`);
+  return lines;
 }
 
 /** A percentage stored as 0 to 100 (card_utilisation_pct): 69.8 -> "70%". */

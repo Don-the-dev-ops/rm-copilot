@@ -103,7 +103,7 @@ async function getStop(n: number): Promise<Stop> {
       headline: ["Meet", <span key="g" className="text-gold">{first}</span>],
       body: `${first} serves ${rm.clientCount} clients by helping them manage their finances better, find the products that benefit them most, and stay protected with alerts when fraud appears.`,
       preview: <RmPreview managers={rms} featuredId={rm.rmId} />,
-      portrait: <PersonaPortrait src={rm.photo ?? "/tour/thandi-portrait.jpg"} className="w-[160px] shrink-0 sm:w-[210px] xl:w-[clamp(112px,8vw,160px)]" />,
+      portrait: <PersonaPortrait src={rm.photo ?? "/tour/thandi-portrait.jpg"} className="w-[clamp(96px,28vw,160px)] shrink-0 sm:w-[210px] xl:w-[clamp(112px,8vw,160px)]" />,
       opening: OPENING,
     };
   }
@@ -158,7 +158,7 @@ function TourStop({ n, stop }: { n: number; stop: Stop }) {
       // From xl: the headline on one line across the top; below it the sentence
       // and actions on the left, the preview on the right, their tops aligned.
       // The text column dissolves (`contents`) so its two parts can be placed.
-      className="grid w-full gap-8 [grid-template-areas:'text'_'preview'_'actions'] xl:grid-cols-[minmax(0,clamp(26rem,30vw,38rem))_minmax(0,1fr)] xl:grid-rows-[auto_auto_1fr] xl:gap-x-[6vw] xl:gap-y-[clamp(2.5rem,3vw,3.5rem)] xl:[grid-template-areas:'head_head'_'text_preview'_'actions_preview']"
+      className="grid w-full grid-cols-[minmax(0,1fr)] gap-8 [grid-template-areas:'text'_'preview'_'actions'] xl:grid-cols-[minmax(0,clamp(26rem,30vw,38rem))_minmax(0,1fr)] xl:grid-rows-[auto_auto_1fr] xl:gap-x-[6vw] xl:gap-y-[clamp(2.5rem,3vw,3.5rem)] xl:[grid-template-areas:'head_head'_'text_preview'_'actions_preview']"
     >
       <div className="flex flex-col gap-5 [grid-area:text] xl:contents">
         {/* On opening stops the headline and photo start at the centre of the
