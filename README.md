@@ -1,31 +1,33 @@
 # RM Copilot
 
-An AI copilot for private banking relationship managers (RMs), built end to end on Azure.
+An AI copilot for relationship managers (RMs) in personal and private banking, built end to end on Azure.
 
-Before a client meeting, an RM should not have to dig through twelve months of transactions. The copilot does it for them: a client 360 view, a pre-meeting brief, next-best-action suggestions and flags for unusual activity. For example: *"Salary up 22% since August. Good moment to discuss a retirement annuity."*
+Every morning an RM has to work out which clients to call and what to say. RM Copilot does that work for them: it flags the clients who need a call today, explains why, and writes a short brief for the conversation. For example: *"Salary up 22% since August. Good moment to discuss a retirement annuity."*
 
-All data is synthetic. No real client information is used anywhere in this project.
+**Live app:** https://app-rmcopilot-dh01.azurewebsites.net
+
+The bank behind it, **Iris Bank**, is synthetic. No real client or bank information is used anywhere in this project.
 
 ## Status
 
 | Phase | What it covers | Status |
 | --- | --- | --- |
-| 1. Data sources | Synthetic bank generator, realism checks, SQL story hunts | Done |
+| 1. Data sources | Synthetic bank generator, realism checks, planted scenarios, SQL hunts | Done |
 | 2. Ingestion | ADLS Gen2 lake, Azure Data Factory, incremental loads, daily trigger, infrastructure as code | Done |
-| 3. Processing | Bronze, Silver and Gold layers in Databricks | Planned |
-| 4. Machine learning | Anomaly detection, next-best-action | Planned |
-| 5. Serving | Azure SQL, Azure AI Search | Planned |
-| 6. AI layer | Embeddings and meeting briefs with Azure OpenAI | Planned |
-| 7. Application | Next.js front end, Node API, Power BI | Planned |
-| 8. Security and operations | Identity, monitoring, cost control | Planned |
+| 3. Processing | Bronze, Silver and Gold Delta tables in Databricks, rules that flag clients | Done on Databricks Free Edition. Move to Azure Databricks planned |
+| 4. Machine learning | Anomaly detection model, next-best-action | Planned |
+| 5. Serving | Azure SQL Database with staging, serving and app layers | Done |
+| 6. AI layer | Client briefs from an LLM (done, DeepSeek). Embeddings and Azure AI Search (planned) | In progress |
+| 7. Application | Next.js app on Azure App Service, deployed by GitHub Actions | Done, live |
+| 8. Security and operations | Monitoring, failure alerts, pipeline-level audit, hardening | Planned |
 
 ## Architecture
 
-```
-Generator (laptop) --AzCopy--> ADLS Gen2 landing --Data Factory--> Bronze --> Databricks (Silver, Gold)
-                                                   (daily trigger)                 |
-                     RM app (Next.js)  <-  Node API  <-  Azure SQL + AI Search + Azure OpenAI
-```
+![RM Copilot architecture](docs/architecture.png)
+
+Solid boxes are built and running. Dashed boxes are planned or stay on the laptop. An editable version is in [`docs/architecture.svg`](docs/architecture.svg).
+
+In short: a Python script generates the bank on a laptop. Data Factory moves the files into the data lake. Databricks cleans them and runs the rules that flag clients. The results are loaded into Azure SQL, and the web app reads them from there. When an RM asks for a brief, the app sends the client's facts to an LLM and logs the answer.
 
 ## Phase 1: the synthetic bank
 
@@ -42,23 +44,23 @@ Generator (laptop) --AzCopy--> ADLS Gen2 landing --Data Factory--> Bronze --> Da
 
 The same seed always produces byte-identical files, which `compare_runs.py` proves with SHA-256 fingerprints.
 
-### Hidden stories and the answer key
+### Planted scenarios and the answer key
 
-The generator secretly gives some clients a "story", the kind of pattern an RM would want to know about. The answer key is written to `out/ground_truth/`, separate from the Bronze tables, so no query or model can see it. Only `score_answers.py` opens it.
+The generator deliberately gives some clients a scenario (the code calls them "stories"): the kind of pattern that should make an RM pick up the phone. Because the scenarios are planted on purpose, we know exactly which clients should be flagged. The answer key is written to `out/ground_truth/`, separate from the Bronze tables, so no query or model can see it. Only `score_answers.py` opens it.
 
-Each story is hunted with plain SQL and scored for precision (of the clients flagged, how many were right) and recall (of the real ones, how many were found).
+Each scenario is found with plain SQL rules (no machine learning yet) and scored for precision (of the clients flagged, how many were right) and recall (of the real ones, how many were found).
 
-| Story | What it means for the RM | Precision | Recall |
+| Scenario | What it means for the RM | Precision | Recall |
 | --- | --- | --- | --- |
 | idle_cash | Too much money sitting in a transactional account | 100.0% | 100.0% |
 | upgrade_candidate | Earns enough for a higher banking tier | 100.0% | 100.0% |
 | forex_growth | Spending more and more overseas | 99.3% | 99.6% |
-| anomaly | One suspicious card transaction | 100.0% | 100.0% |
+| anomaly (possible fraud) | Suspicious night-time online card payments | 100.0% | 100.0% |
 | salary_increase | Recently got a raise | 100.0% | 100.0% |
 
 ### Realism checks
 
-`validate_bank_data.py` runs 36 checks a real bank would never fail: no client joins as a child, no loan the client could not afford, every card belongs to a real account. It exits with code 1 on any failure, so it can block a bad change in CI. In Lab 3, deliberate bugs were planted in the generator to prove the checks catch them.
+`validate_bank_data.py` runs 39 checks a real bank would never fail: no client joins as a child, no loan the client could not afford, every card belongs to a real account. It exits with code 1 on any failure, so it can block a bad change in CI. In Lab 3, deliberate bugs were planted in the generator to prove the checks catch them.
 
 ## Phase 2: ingestion into the data lake
 
@@ -136,6 +138,72 @@ Then start the trigger (`az rest --method post` on `.../triggers/tr_ingest_daily
 - Incremental loading works at **file** level. Each extract is a full snapshot, so de-duplicating rows across snapshots is the Silver layer's job in Phase 3.
 - The audit log is written by the script, so trigger runs show in Data Factory Monitor but not in `ingest_log.csv`. Moving auditing into the pipeline, and failure alerts, are planned for Phase 8.
 
+## Phase 3: processing in Databricks
+
+Three notebooks in `databricks/` turn raw files into business-ready tables, using the medallion pattern:
+
+| Layer | Notebook | What happens |
+| --- | --- | --- |
+| Bronze | `01_bronze_load.ipynb` | Raw files loaded as Delta tables, exactly as they arrived. Row counts are checked against the source files |
+| Silver | `02_silver_build.ipynb` | Types fixed, duplicates removed, dates and hours converted to SAST. Rows that fail a rule go to a quarantine table instead of being dropped silently. Saves use `MERGE`, so re-runs are safe |
+| Gold | `03_gold_build.ipynb` | `client_360` (one row per client), `client_signals` (which scenarios each client triggers) and `anomaly_transactions` (the flagged payments) |
+
+`00_config.ipynb` holds the run date and paths. The workspace is linked to this repo as a Databricks Git folder.
+
+The rules from Phase 1 were ported into the Gold notebook and scored again against the answer key, with the same results: four scenarios at 100% precision and recall, forex growth at 99.3% and 99.6%.
+
+Today this runs on **Databricks Free Edition**, with the Bronze files copied in using the Databricks CLI. Moving to Azure Databricks, reading Bronze straight from the lake, is planned.
+
+## Phase 5: serving in Azure SQL
+
+The Gold tables are exported as CSV and loaded into an Azure SQL Database (`rmcopilot`, South Africa North, free tier). The database has three schemas:
+
+| Schema | Holds |
+| --- | --- |
+| `stg` | A fresh copy of each CSV, reloaded every run |
+| `serve` | The trusted tables, updated from `stg` with `MERGE`, plus `load_log` |
+| `app` | Views that are the app's only way in, and `brief_log` for every brief written |
+
+`serving/load_gold_to_sql.py` checks each CSV (not empty, no blank or duplicate keys), stages it, checks the staged row count, then merges and logs in one transaction. If any check fails, nothing in `serve` changes. A second run with the same files inserts, updates and deletes nothing.
+
+Security: Microsoft Entra sign-in only (no SQL passwords), and the firewall allows only the laptop and the app. Every table and view is defined in `serving/sql/`, numbered in the order they run.
+
+Lab 15 added credit card balances and card utilisation end to end, from the generator through Gold, SQL and the brief (`serving/sql/04_card_balance.sql`).
+
+## Phase 6: AI briefs
+
+When an RM opens a flagged client and asks for a brief, the app sends the client's facts from SQL to an LLM and gets back four parts: **Headline**, **Why now**, **Suggested action** and **Watch out**.
+
+- The model is DeepSeek, called only from a server-side API route, so the key never reaches the browser. The prompt was developed and tested in `serving/brief_smoke_test.py` (prompt v7).
+- Every brief is saved to `app.brief_log` with the model and prompt version. One brief per client per day is reused after that.
+- The LLM only sees facts the Gold rules produced. It never sees the answer key.
+
+Embeddings and Azure AI Search, so RMs can search clients and past briefs by meaning, are planned.
+
+### A bug the briefs exposed
+
+Every one of the 62 fraud briefs named the same Hong Kong online shop. The briefs were faithful to the data: the generator had one foreign online store hardcoded, so every planted fraud looked identical. The generator now draws from a pool of foreign online stores, shared with ordinary clients so the store alone gives nothing away. A full rebuild of the pipeline with the fixed data is next.
+
+## Phase 7: the app
+
+`web/` is a Next.js app (App Router, TypeScript, Tailwind, shadcn/ui) hosted on Azure App Service (Linux, Node 24).
+
+| Screen | What it shows |
+| --- | --- |
+| Welcome, tour | What the app is for and a guided tour of one RM's book, for first-time visitors |
+| Dashboard | Today's top calls (risk first), book totals and when the data was last loaded |
+| Clients | The RM's full book, searchable, with a flagged filter |
+| Categories | The five scenarios and the clients in each |
+| Briefs | Every brief written so far |
+| Team | All 13 RMs; switch to see another RM's book |
+
+- **One app, one deploy.** The pages and the API routes (`web/src/app/api/`) are the front end and back end.
+- **No passwords in code.** The app connects to Azure SQL with its managed identity.
+- **Continuous deployment.** `.github/workflows/deploy-web.yml` builds and deploys on every push to `main` that touches `web/`. GitHub signs in to Azure with OIDC, so no Azure secret is stored in GitHub.
+- The app only reads the `app` views, never the tables, so the database can change underneath without breaking a screen.
+
+To run it locally, copy `web/.env.example` to `web/.env.local`, fill in your own values, then `npm install` and `npm run dev` in `web/`.
+
 ## Run the generator yourself
 
 Requires Python 3. Nothing else to install: SQLite ships with Python.
@@ -165,14 +233,27 @@ infra/
   04_data_factory.ps1     Data Factory with a managed identity
   05_deploy_adf.ps1       deploys everything in adf/
   06_run_incremental.ps1  manual incremental run with watermark and audit log
+  07_sql.ps1              Azure SQL server, database and firewall
 adf/
   linkedService/          connection to the lake
   dataset/                landing and bronze folders
   pipeline/               pl_ingest_bank
   trigger/                tr_ingest_daily
+databricks/
+  00_config.ipynb         run date and paths
+  01_bronze_load.ipynb    raw files to Bronze Delta tables
+  02_silver_build.ipynb   cleaning, quarantine, MERGE
+  03_gold_build.ipynb     client_360, client_signals, anomaly_transactions
+serving/
+  sql/                    schemas, tables, views and migrations, in run order
+  load_gold_to_sql.py     Gold CSVs into Azure SQL
+  brief_smoke_test.py     prompt testing for the briefs
+web/                      the Next.js app
+.github/workflows/        deploy-web.yml
+docs/                     architecture diagram
 generator/
   generate_bank_data.py   builds the synthetic bank
-  validate_bank_data.py   36 realism checks
+  validate_bank_data.py   39 realism checks
   compare_runs.py         proves two runs are identical
   load_bank.py            loads Bronze files into SQLite (bank.db)
   run_query.py            runs a .sql file against bank.db
@@ -181,7 +262,7 @@ generator/
   queries/hunt/           one SQL hunt per story
 ```
 
-Generated data (`out/`, `bank.db`, `answers/`) is ignored by Git.
+Generated data (`out/`, `bank.db`, `answers/`, `exports/`) and every `.env` file are ignored by Git.
 
 ## Design principles
 
@@ -190,9 +271,12 @@ Generated data (`out/`, `bank.db`, `answers/`) is ignored by Git.
 - **The answer key never touches Bronze.** Models are judged on data they could not have peeked at.
 - **Bronze is immutable.** Files land exactly as they arrived, one folder per load, so any later step can be re-run from raw data.
 - **Infrastructure and pipelines as code.** Scripts and JSON in Git, no portal clicks, no secrets committed.
-- **Managed identity, least privilege.** Data Factory gets one data role on one storage account and no keys.
+- **Managed identity, least privilege.** Data Factory and the web app sign in with managed identities. No keys or passwords in code.
+- **The app reads views, not tables.** The `app` schema is a contract between the database and the screens.
 - **Checks are independent of the generator.** The validator uses lending norms, not the generator's own settings, so it can catch the generator being wrong.
 
 ## Author
 
 Mpho Habai, Software Developer and Technical Business Analyst, Johannesburg.
+
+This repository is shared to show the work. It has no open-source license, so all rights are reserved.

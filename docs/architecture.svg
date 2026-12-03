@@ -1,0 +1,137 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1400" height="860" viewBox="0 0 1400 860" font-family="Segoe UI, Helvetica, Arial, sans-serif">
+<defs><marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#4b5563"/></marker>
+<style>.t{font-size:16px;font-weight:700;fill:#111827} .s{font-size:13px;fill:#374151} .tag{font-size:10.5px;font-weight:700;letter-spacing:.6px} .l{font-size:12px;fill:#4b5563;font-style:italic} .z{font-size:12px;font-weight:700;letter-spacing:.8px}</style></defs>
+<rect width="1400" height="860" fill="#ffffff"/>
+<text x="20" y="42" font-size="24" font-weight="700" fill="#0b0b0c">RM Copilot architecture</text>
+<text x="300" y="42" font-size="14" fill="#6b7280">Iris Bank (synthetic data) · solid = built · dashed = planned or local only</text>
+<rect x="20" y="70" width="1360" height="200" rx="14" fill="#0f62c9" fill-opacity="0.06" stroke="#0f62c9" stroke-opacity="0.35" stroke-width="1.2"/>
+<text x="34" y="92" class="z" fill="#0f62c9">1. DATA: build the bank and land it in Azure</text>
+<rect x="20" y="290" width="1360" height="330" rx="14" fill="#0f62c9" fill-opacity="0.06" stroke="#0f62c9" stroke-opacity="0.35" stroke-width="1.2"/>
+<text x="34" y="312" class="z" fill="#0f62c9">2. SERVING AND APP: what the relationship manager uses</text>
+<rect x="40" y="110" width="200" height="140" rx="10" fill="#f3f4f6" stroke="#6b7280" stroke-width="1.6"/>
+<text x="54" y="130" class="tag" fill="#6b7280">LAPTOP</text>
+<text x="54" y="152" class="t">Bank generator</text>
+<text x="54" y="174" class="s">Python, seed 42</text>
+<text x="54" y="192" class="s">2,000 clients, 12 months</text>
+<text x="54" y="210" class="s">39 realism checks</text>
+<text x="54" y="228" class="s">5 planted scenarios</text>
+<rect x="262" y="110" width="200" height="140" rx="10" fill="#eaf2fd" stroke="#0f62c9" stroke-width="1.6"/>
+<text x="276" y="130" class="tag" fill="#0f62c9">AZURE</text>
+<text x="276" y="152" class="t">Data lake: landing</text>
+<text x="276" y="174" class="s">ADLS Gen2</text>
+<text x="276" y="192" class="s">South Africa North</text>
+<text x="276" y="210" class="s">Uploaded with AzCopy</text>
+<rect x="484" y="110" width="200" height="140" rx="10" fill="#eaf2fd" stroke="#0f62c9" stroke-width="1.6"/>
+<text x="498" y="130" class="tag" fill="#0f62c9">AZURE</text>
+<text x="498" y="152" class="t">Azure Data Factory</text>
+<text x="498" y="174" class="s">Copies only new files</text>
+<text x="498" y="192" class="s">Daily tumbling-window</text>
+<text x="498" y="210" class="s">trigger, audit log</text>
+<text x="498" y="228" class="s">Managed identity</text>
+<rect x="706" y="110" width="200" height="140" rx="10" fill="#eaf2fd" stroke="#0f62c9" stroke-width="1.6"/>
+<text x="720" y="130" class="tag" fill="#0f62c9">AZURE</text>
+<text x="720" y="152" class="t">Data lake: bronze</text>
+<text x="720" y="174" class="s">Raw files, never edited</text>
+<text x="720" y="192" class="s">One folder per load</text>
+<rect x="928" y="110" width="200" height="140" rx="10" fill="#fdeeea" stroke="#c2410c" stroke-width="1.6"/>
+<text x="942" y="130" class="tag" fill="#c2410c">FREE EDITION TODAY</text>
+<text x="942" y="152" class="t">Databricks</text>
+<text x="942" y="174" class="s">Bronze &gt; Silver &gt; Gold</text>
+<text x="942" y="192" class="s">Bad rows quarantined</text>
+<text x="942" y="210" class="s">SQL rules flag clients</text>
+<text x="942" y="228" class="s">Lake link planned</text>
+<rect x="1150" y="110" width="200" height="140" rx="10" fill="#fdeeea" stroke="#c2410c" stroke-width="1.6"/>
+<text x="1164" y="130" class="tag" fill="#c2410c">OUTPUT</text>
+<text x="1164" y="152" class="t">Gold tables</text>
+<text x="1164" y="174" class="s">client_360</text>
+<text x="1164" y="192" class="s">client_signals</text>
+<text x="1164" y="210" class="s">anomaly_transactions</text>
+<text x="1164" y="228" class="s">exported as CSV</text>
+<polyline points="240,180.0 258,180.0" fill="none" stroke="#4b5563" stroke-width="1.8" marker-end="url(#ah)"/>
+<polyline points="462,180.0 480,180.0" fill="none" stroke="#4b5563" stroke-width="1.8" marker-end="url(#ah)"/>
+<polyline points="684,180.0 702,180.0" fill="none" stroke="#4b5563" stroke-width="1.8" marker-end="url(#ah)"/>
+<polyline points="906,180.0 924,180.0" fill="none" stroke="#4b5563" stroke-width="1.8" stroke-dasharray="6 5" marker-end="url(#ah)"/>
+<polyline points="1128,180.0 1146,180.0" fill="none" stroke="#4b5563" stroke-width="1.8" marker-end="url(#ah)"/>
+<rect x="1150" y="330" width="200" height="130" rx="10" fill="#f3f4f6" stroke="#6b7280" stroke-width="1.6"/>
+<text x="1164" y="350" class="tag" fill="#6b7280">LAPTOP</text>
+<text x="1164" y="372" class="t">Gold loader</text>
+<text x="1164" y="394" class="s">load_gold_to_sql.py</text>
+<text x="1164" y="412" class="s">Checks row counts</text>
+<text x="1164" y="430" class="s">MERGE + load log</text>
+<rect x="860" y="330" width="240" height="130" rx="10" fill="#eaf2fd" stroke="#0f62c9" stroke-width="1.6"/>
+<text x="874" y="350" class="tag" fill="#0f62c9">AZURE</text>
+<text x="874" y="372" class="t">Azure SQL Database</text>
+<text x="874" y="394" class="s">stg &gt; serve &gt; app views</text>
+<text x="874" y="412" class="s">Entra sign-in only</text>
+<text x="874" y="430" class="s">Firewall: laptop + app</text>
+<rect x="510" y="330" width="260" height="130" rx="10" fill="#eaf2fd" stroke="#0f62c9" stroke-width="1.6"/>
+<text x="524" y="350" class="tag" fill="#0f62c9">AZURE</text>
+<text x="524" y="372" class="t">RM Copilot web app</text>
+<text x="524" y="394" class="s">Next.js on App Service (Linux)</text>
+<text x="524" y="412" class="s">Pages + API routes</text>
+<text x="524" y="430" class="s">Managed identity to SQL</text>
+<rect x="290" y="330" width="190" height="130" rx="10" fill="#f3f4f6" stroke="#6b7280" stroke-width="1.6"/>
+<text x="304" y="350" class="tag" fill="#6b7280">USER</text>
+<text x="304" y="372" class="t">Relationship manager</text>
+<text x="304" y="394" class="s">Opens the app in</text>
+<text x="304" y="412" class="s">a browser</text>
+<rect x="40" y="330" width="200" height="130" rx="10" fill="#ffffff" stroke="#6b7280" stroke-width="1.6" stroke-dasharray="7 5"/>
+<text x="54" y="350" class="tag" fill="#6b7280">LAPTOP</text>
+<text x="54" y="372" class="t">Answer key</text>
+<text x="54" y="394" class="s">Which clients were</text>
+<text x="54" y="412" class="s">planted, per scenario</text>
+<text x="54" y="430" class="s">Never leaves laptop</text>
+<polyline points="1250,250 1250,326" fill="none" stroke="#4b5563" stroke-width="1.8" marker-end="url(#ah)"/>
+<polyline points="1150,395.0 1104,395.0" fill="none" stroke="#4b5563" stroke-width="1.8" marker-end="url(#ah)"/>
+<polyline points="860,377.0 774,377.0" fill="none" stroke="#4b5563" stroke-width="1.8" marker-end="url(#ah)"/>
+<text x="815" y="369.0" class="l" text-anchor="middle">reads views</text>
+<polyline points="770,413.0 856,413.0" fill="none" stroke="#4b5563" stroke-width="1.8" marker-end="url(#ah)"/>
+<text x="815" y="433.0" class="l" text-anchor="middle">logs briefs</text>
+<polyline points="510,395.0 484,395.0" fill="none" stroke="#4b5563" stroke-width="1.8" marker-end="url(#ah)"/>
+<polyline points="480,425.0 506,425.0" fill="none" stroke="#4b5563" stroke-width="1.8" marker-end="url(#ah)"/>
+<polyline points="140,250 140,326" fill="none" stroke="#4b5563" stroke-width="1.8" stroke-dasharray="6 5" marker-end="url(#ah)"/>
+<rect x="510" y="500" width="260" height="100" rx="10" fill="#fff7e8" stroke="#b45309" stroke-width="1.6"/>
+<text x="524" y="520" class="tag" fill="#b45309">LLM</text>
+<text x="524" y="542" class="t">DeepSeek API</text>
+<text x="524" y="564" class="s">Writes the client brief</text>
+<text x="524" y="582" class="s">Key stays on the server</text>
+<rect x="860" y="500" width="240" height="100" rx="10" fill="#fff7e8" stroke="#b45309" stroke-width="1.6"/>
+<text x="874" y="520" class="tag" fill="#b45309">CI/CD</text>
+<text x="874" y="542" class="t">GitHub Actions</text>
+<text x="874" y="564" class="s">Build and deploy on push</text>
+<text x="874" y="582" class="s">OIDC sign-in, no secrets</text>
+<rect x="40" y="500" width="440" height="100" rx="10" fill="#ffffff" stroke="#6b7280" stroke-width="1.6"/>
+<text x="54" y="520" class="tag" fill="#6b7280">LAPTOP</text>
+<text x="54" y="542" class="t">Scoring</text>
+<text x="54" y="564" class="s">score_answers.py compares the clients the Gold rules</text>
+<text x="54" y="582" class="s">flagged with the answer key: 4 scenarios 100%, 1 at 99%</text>
+<polyline points="640,460 640,496" fill="none" stroke="#4b5563" stroke-width="1.8" marker-end="url(#ah)"/>
+<text x="632" y="486" class="l" text-anchor="end">prompt</text>
+<polyline points="700,500 700,464" fill="none" stroke="#4b5563" stroke-width="1.8" marker-end="url(#ah)"/>
+<text x="708" y="486" class="l" text-anchor="start">brief</text>
+<polyline points="860,550.0 774,550.0" fill="none" stroke="#4b5563" stroke-width="1.8" marker-end="url(#ah)"/>
+<text x="815" y="542.0" class="l" text-anchor="middle">deploys app</text>
+<polyline points="140,460 140,496" fill="none" stroke="#4b5563" stroke-width="1.8" stroke-dasharray="6 5" marker-end="url(#ah)"/>
+<rect x="20" y="640" width="1360" height="190" rx="14" fill="#6b7280" fill-opacity="0.06" stroke="#6b7280" stroke-opacity="0.35" stroke-width="1.2"/>
+<text x="34" y="662" class="z" fill="#6b7280">3. COMING NEXT</text>
+<rect x="40" y="680" width="318" height="120" rx="10" fill="#ffffff" stroke="#9ca3af" stroke-width="1.6" stroke-dasharray="7 5"/>
+<text x="54" y="700" class="tag" fill="#9ca3af">PHASE 4</text>
+<text x="54" y="722" class="t">Machine learning</text>
+<text x="54" y="744" class="s">Anomaly detection model</text>
+<text x="54" y="762" class="s">Next-best-action</text>
+<rect x="374" y="680" width="318" height="120" rx="10" fill="#ffffff" stroke="#9ca3af" stroke-width="1.6" stroke-dasharray="7 5"/>
+<text x="388" y="700" class="tag" fill="#9ca3af">PHASE 6</text>
+<text x="388" y="722" class="t">AI Search + embeddings</text>
+<text x="388" y="744" class="s">Search clients and briefs</text>
+<text x="388" y="762" class="s">by meaning</text>
+<rect x="708" y="680" width="318" height="120" rx="10" fill="#ffffff" stroke="#9ca3af" stroke-width="1.6" stroke-dasharray="7 5"/>
+<text x="722" y="700" class="tag" fill="#9ca3af">PHASE 3 MOVE</text>
+<text x="722" y="722" class="t">Azure Databricks</text>
+<text x="722" y="744" class="s">Read Bronze straight</text>
+<text x="722" y="762" class="s">from the lake</text>
+<rect x="1042" y="680" width="318" height="120" rx="10" fill="#ffffff" stroke="#9ca3af" stroke-width="1.6" stroke-dasharray="7 5"/>
+<text x="1056" y="700" class="tag" fill="#9ca3af">PHASE 8</text>
+<text x="1056" y="722" class="t">Security and operations</text>
+<text x="1056" y="744" class="s">Monitoring, failure alerts</text>
+<text x="1056" y="762" class="s">Pipeline-level audit</text>
+</svg>
