@@ -39,6 +39,7 @@ import csv
 import json
 import random
 import uuid
+import zlib
 from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
 
@@ -81,7 +82,22 @@ FOREIGN_MERCHANTS = [("Heathrow Duty Free", "GB", "POS", "travel_foreign"),
                      ("Galeries Lafayette", "FR", "POS", "travel_foreign"),
                      ("Apple Store London", "GB", "POS", "travel_foreign"),
                      ("Uber Dubai", "AE", "POS", "travel_foreign")]
-FOREIGN_ONLINE_STORE = ("Global Electronics Online", "HK", "Online", "retail_foreign")
+# Foreign online stores: ordinary clients and planted anomalies draw from the SAME pool,
+# so no single merchant or country gives the anomaly away.
+FOREIGN_ONLINE_STORES = [("Global Electronics Online", "HK"), ("Nuvexa Digital", "MT"),
+                         ("QuickBuy Global Ltd", "GB"), ("Orbix Online", "CY"),
+                         ("Lumen Tech Store", "SG"), ("Vantra Marketplace", "AE")]
+
+
+def foreign_online_txn(rng, account_id, card_id, day, hour, amount):
+    """A card-not-present purchase at one of the foreign online stores.
+
+    The store is picked from a hash of the txn_id, not from rng, so adding stores never
+    shifts the main random stream: every other row stays identical for the same seed.
+    """
+    t = txn(rng, account_id, card_id, day, hour, amount, "", "retail_foreign", "", "Online")
+    t["merchant_name"], t["country_code"] = FOREIGN_ONLINE_STORES[zlib.crc32(t["txn_id"].encode()) % len(FOREIGN_ONLINE_STORES)]
+    return t
 BIG_PURCHASES = [("Incredible Connection", "retail", "ZA", "POS"), ("Emirates", "travel_foreign", "AE", "Online"),
                  ("Coricraft", "retail", "ZA", "POS"), ("American Swiss", "retail", "ZA", "POS"),
                  ("Global Electronics Online", "retail_foreign", "HK", "Online")]
@@ -374,9 +390,8 @@ def generate(n_clients: int, months: int, seed: int, run_date: date):
                 client_txns.append(txn(rng, txn_acct, credit_card["card_id"], day, rng.randint(8, 22),
                                        -rng.uniform(1_500, 25_000) * scale, merchant, category, country, channel))
             if rng.random() < 0.01:  # ordinary clients shop at the foreign online store too
-                merchant, country, channel, category = FOREIGN_ONLINE_STORE
-                client_txns.append(txn(rng, txn_acct, credit_card["card_id"], day, rng.randint(0, 23),
-                                       -rng.uniform(2_000, 15_000) * scale, merchant, category, country, channel))
+                client_txns.append(foreign_online_txn(rng, txn_acct, credit_card["card_id"], day, rng.randint(0, 23),
+                                                      -rng.uniform(2_000, 15_000) * scale))
             for _ in range(rng.choices(*DAILY_TXN_COUNT)[0]):
                 cat = rng.choice(list(LOCAL_MERCHANTS))
                 merchants, (lo_amt, hi_amt) = LOCAL_MERCHANTS[cat]
@@ -399,11 +414,9 @@ def generate(n_clients: int, months: int, seed: int, run_date: date):
                                    merchant, category, country, channel))
 
         if story == "anomaly":  # large foreign online spend at night, unlike this client's history
-            merchant, country, channel, category = FOREIGN_ONLINE_STORE
-            client_txns.append(txn(rng, txn_acct, credit_card["card_id"],
-                                   rand_date(rng, run_date - timedelta(days=19), run_date), rng.randint(0, 4),
-                                   -rng.uniform(45_000, min(120_000, 0.9 * 2.5 * income)),
-                                   merchant, category, country, channel))
+            client_txns.append(foreign_online_txn(rng, txn_acct, credit_card["card_id"],
+                                                  rand_date(rng, run_date - timedelta(days=19), run_date), rng.randint(0, 4),
+                                                  -rng.uniform(45_000, min(120_000, 0.9 * 2.5 * income))))
             planted.append({"txn_id": client_txns[-1]["txn_id"], "client_id": client_id, "label": "anomaly"})
 
         client_txns.sort(key=lambda t: t["txn_ts"])  # one account's history in time order
