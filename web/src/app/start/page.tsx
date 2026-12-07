@@ -4,6 +4,7 @@ import Link from "next/link";
 import type { CSSProperties } from "react";
 import { ChoiceCard } from "@/components/choice-card";
 import { IntroHeadline } from "@/components/intro-headline";
+import { WakeDatabase } from "@/components/wake-database";
 
 export const metadata: Metadata = { title: { absolute: "Get started | Iris Bank" } };
 
@@ -20,6 +21,7 @@ const delay = (ms: number) => ({ "--intro-delay": `${ms}ms` }) as CSSProperties;
 export default function StartPage() {
   return (
     <main id="main" className="relative flex min-h-dvh flex-col bg-white">
+      <WakeDatabase />
       <Link
         href="/"
         style={delay(4500)}
