@@ -2,6 +2,7 @@ import { Search } from "lucide-react";
 import { Suspense, type ReactNode } from "react";
 import { AppMenuButton } from "@/components/app-menu-button";
 import { AppBrand, AppNav } from "@/components/app-sidebar";
+import { LoadingBook } from "@/components/loading-book";
 import { RmAvatar } from "@/components/rm-avatar";
 import { getTodaySummary } from "@/data";
 import { getCurrentRelationshipManager } from "@/lib/current-rm";
@@ -71,7 +72,7 @@ async function Shell({ children }: { children: ReactNode }) {
 
 export default function AppLayout({ children }: { children: ReactNode }) {
   return (
-    <Suspense fallback={null}>
+    <Suspense fallback={<LoadingBook />}>
       <Shell>{children}</Shell>
     </Suspense>
   );
